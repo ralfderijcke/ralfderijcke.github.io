@@ -1,0 +1,8 @@
+{
+  "name": "Ensemble",
+  "short_name": "Ensemble",
+  "start_url": "./",
+  "scope": "./",
+  "display": "fullscreen",
+  "orientation": "portrait"
+}
