@@ -34,6 +34,7 @@
       color: inherit;
       border: 1px solid #565656;
     }
+    #notificationResult { overflow-wrap: anywhere; }
     #filename {
       margin: 0 0 8px;
       overflow-wrap: anywhere;
@@ -58,8 +59,9 @@
         <button id="toggleWorkout" type="button">Start</button>
         <output id="elapsed" aria-label="Workoutduur">00:00:00</output>
       </span>
-      <button id="notify" type="button">Testmelding</button>
+      <button id="notify" type="button" disabled>Testmelding</button>
     </div>
+    <output id="notificationResult" role="status" hidden></output>
     <textarea id="json" aria-label="JSON-inhoud" rows="20" spellcheck="false" disabled></textarea>
   </main>
 
@@ -82,6 +84,7 @@
     const toggleWorkout = document.getElementById('toggleWorkout');
     const elapsed = document.getElementById('elapsed');
     const notify = document.getElementById('notify');
+    const notificationResult = document.getElementById('notificationResult');
     const options = {
       types: [{ accept: { 'application/json': ['.json'] } }]
     };
@@ -90,9 +93,20 @@
     let workout;
     let timer;
 
-    async function showNotification(title, body, tag) {
+    let workerError;
+    const workerReady = (async () => {
       await navigator.serviceWorker.register('./sw.js');
-      const registration = await navigator.serviceWorker.ready;
+      return navigator.serviceWorker.ready;
+    })().catch(error => {
+      workerError = error;
+      return null;
+    }).finally(() => {
+      notify.disabled = false;
+    });
+
+    async function showNotification(title, body, tag) {
+      const registration = await workerReady;
+      if (!registration) throw workerError;
       if (tag === 'workout' && !isActive()) return;
       await registration.showNotification(title, {
         body,
@@ -109,7 +123,7 @@
           await showNotification('Workout actief', 'Ga naar workout', 'workout');
         }
       } else {
-        const registration = await navigator.serviceWorker?.getRegistration();
+        const registration = await workerReady;
         if (!registration) return;
         const notifications = await registration.getNotifications({ tag: 'workout' });
         notifications.forEach(notification => notification.close());
@@ -117,17 +131,31 @@
     }
 
     notify.onclick = async () => {
+      notificationResult.hidden = true;
       try {
-        const firstPermission = Notification.permission !== 'granted';
-        if (await Notification.requestPermission() !== 'granted') {
-          alert('Sta meldingen voor deze site toe in de Chrome-site-instellingen.');
-          return;
+        if (workerError) throw workerError;
+        const before = Notification.permission;
+        // Ask directly from the click, and only while permission is undecided.
+        const permission = before === 'default'
+          ? await Notification.requestPermission()
+          : before;
+
+        const result = 'Toestemming: ' + before + ' → ' + permission +
+          ' (huidig: ' + Notification.permission + ')';
+        if (permission !== 'granted') {
+          notificationResult.textContent = result;
+        } else {
+          await showNotification('Testmelding', 'Melding ontvangen.', 'workout-test');
+          const registration = await workerReady;
+          const notifications = await registration.getNotifications({ tag: 'workout-test' });
+          notificationResult.textContent = result + ' · Testmelding: ' +
+            (notifications.length ? 'geregistreerd' : 'niet geregistreerd');
+          if (before !== 'granted' && isActive()) await updateWorkoutNotification();
         }
-        await showNotification('Testmelding', 'Melding ontvangen.', 'workout-test');
-        if (firstPermission && isActive()) await updateWorkoutNotification();
       } catch (error) {
-        alert('Melding niet mogelijk: ' + error.message);
+        notificationResult.textContent = 'Meldingsfout: ' + error.message;
       }
+      notificationResult.hidden = false;
     };
 
     const db = await new Promise((resolve, reject) => {
