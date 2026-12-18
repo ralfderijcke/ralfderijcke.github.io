@@ -5,19 +5,30 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>JSON-bestand</title>
   <style>
+    :root {
+      color-scheme: dark;
+      font: 16px system-ui, sans-serif;
+    }
     body { margin: 8px; }
+    button, textarea, dialog { border-radius: 4px; }
     button {
       min-width: 48px;
       min-height: 48px;
       margin: 0 8px 8px 0;
-      padding: 0 12px;
+      padding: 0 16px;
       font: inherit;
     }
     textarea {
       display: block;
       width: 100%;
       box-sizing: border-box;
+      padding: 8px;
+      font-size: 16px;
       resize: vertical;
+    }
+    #filename {
+      margin: 0 0 8px;
+      overflow-wrap: anywhere;
     }
     dialog {
       max-width: calc(100% - 16px);
@@ -30,7 +41,9 @@
 <body>
   <main>
     <button id="open" type="button" disabled>Openen</button>
+    <button id="close" type="button" hidden>Sluiten</button>
     <button id="save" type="button" disabled>Opslaan</button>
+    <p id="filename" hidden></p>
     <textarea id="json" aria-label="JSON-inhoud" rows="20" spellcheck="false" disabled></textarea>
   </main>
 
@@ -45,7 +58,9 @@
   <script type="module">
     const resume = document.getElementById('resume');
     const open = document.getElementById('open');
+    const close = document.getElementById('close');
     const save = document.getElementById('save');
+    const filename = document.getElementById('filename');
     const json = document.getElementById('json');
     const options = {
       types: [{ accept: { 'application/json': ['.json'] } }]
@@ -60,9 +75,12 @@
 
     function lastFile(value) {
       return new Promise((resolve, reject) => {
-        const tx = db.transaction('files', value ? 'readwrite' : 'readonly');
+        const tx = db.transaction('files', value === undefined ? 'readonly' : 'readwrite');
         const store = tx.objectStore('files');
-        const request = value ? store.put(value, 'last') : store.get('last');
+        let request;
+        if (value === undefined) request = store.get('last');
+        else if (value === null) request = store.delete('last');
+        else request = store.put(value, 'last');
         tx.oncomplete = () => resolve(request.result);
         tx.onabort = () => reject(tx.error);
       });
@@ -73,16 +91,25 @@
     const previous = stored?.handle ?? stored;
     if (stored?.handle) await lastFile(previous);
 
+    async function setFile(handle) {
+      await lastFile(handle);
+      file = handle;
+      filename.textContent = file?.name ?? '';
+      filename.hidden = close.hidden = !file;
+      if (!file) json.value = '';
+    }
+
     async function load(handle) {
       json.value = await (await handle.getFile()).text();
-      file = handle;
-      await lastFile(handle);
+      await setFile(handle);
     }
 
     open.onclick = async () => {
       const [handle] = await window.showOpenFilePicker(options);
       await load(handle);
     };
+
+    close.onclick = () => setFile(null);
 
     save.onclick = async () => {
       const handle = file || await window.showSaveFilePicker({
@@ -94,8 +121,7 @@
       const writer = await handle.createWritable();
       await writer.write(content);
       await writer.close();
-      file = handle;
-      await lastFile(handle);
+      await setFile(handle);
     };
 
     try {
@@ -106,10 +132,16 @@
           document.getElementById('question').textContent =
             '‘' + previous.name + '’ opnieuw openen?';
 
+          resume.onclose = () => {
+            if (resume.returnValue !== 'open') return setFile(null);
+          };
+
           document.getElementById('resumeOpen').onclick = async () => {
-            resume.close();
+            resume.close('open');
             if (await previous.requestPermission({ mode: 'read' }) === 'granted') {
               await load(previous);
+            } else {
+              await setFile(null);
             }
           };
 
