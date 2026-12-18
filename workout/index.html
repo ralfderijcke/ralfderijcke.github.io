@@ -3,14 +3,14 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>JSON-bestand</title>
+  <title>JSON-bestand (Debug log)</title>
   <style>
     :root {
       color-scheme: dark;
       font: 16px system-ui, sans-serif;
     }
     body { margin: 8px; }
-    button, textarea, dialog { border-radius: 6px; }
+    button, textarea, dialog, pre { border-radius: 6px; }
     button {
       min-width: 48px;
       min-height: 48px;
@@ -23,22 +23,27 @@
       appearance: none;
     }
     button:disabled { opacity: .5; }
-    textarea {
+    textarea, pre {
       display: block;
       width: 100%;
       box-sizing: border-box;
       padding: 8px;
-      font-size: 16px;
-      resize: vertical;
+      font-size: 14px;
       background: #252525;
       color: inherit;
       border: 1px solid #565656;
     }
-    #notificationResult { overflow-wrap: anywhere; }
-    #filename {
-      margin: 0 0 8px;
+    textarea { font-size: 16px; resize: vertical; }
+    pre {
+      min-height: 220px;
+      max-height: 360px;
+      overflow: auto;
+      white-space: pre-wrap;
       overflow-wrap: anywhere;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
     }
+    #notificationResult { overflow-wrap: anywhere; }
+    #filename { margin: 0 0 8px; overflow-wrap: anywhere; }
     dialog {
       max-width: calc(100% - 16px);
       box-sizing: border-box;
@@ -60,9 +65,13 @@
         <output id="elapsed" aria-label="Workoutduur">00:00:00</output>
       </span>
       <button id="notify" type="button" disabled>Testmelding</button>
+      <button id="dumpEnv" type="button">Log status</button>
+      <button id="copyLog" type="button">Kopieer log</button>
+      <button id="clearLog" type="button">Wis log</button>
     </div>
     <output id="notificationResult" role="status" hidden></output>
-    <textarea id="json" aria-label="JSON-inhoud" rows="20" spellcheck="false" disabled></textarea>
+    <textarea id="json" aria-label="JSON-inhoud" rows="12" spellcheck="false" disabled></textarea>
+    <pre id="debugLog" aria-label="Debug log"></pre>
   </main>
 
   <dialog id="resume" aria-labelledby="question">
@@ -84,9 +93,96 @@
     const toggleWorkout = document.getElementById('toggleWorkout');
     const elapsed = document.getElementById('elapsed');
     const notify = document.getElementById('notify');
+    const dumpEnvBtn = document.getElementById('dumpEnv');
+    const copyLogBtn = document.getElementById('copyLog');
+    const clearLogBtn = document.getElementById('clearLog');
     const notificationResult = document.getElementById('notificationResult');
+    const debugLog = document.getElementById('debugLog');
     const options = {
       types: [{ accept: { 'application/json': ['.json'] } }]
+    };
+
+    const logLines = [];
+    function serializeError(err) {
+      if (!err) return err;
+      if (err instanceof Error) {
+        return { name: err.name, message: err.message, stack: err.stack };
+      }
+      return err;
+    }
+
+    function log(event, data = undefined) {
+      const stamp = new Date().toISOString();
+      const payload = data === undefined
+        ? ''
+        : ' ' + JSON.stringify(data, (_, v) => serializeError(v));
+      const line = `[${stamp}] ${event}${payload}`;
+      logLines.push(line);
+      debugLog.textContent = logLines.join('\n');
+      debugLog.scrollTop = debugLog.scrollHeight;
+      console.log(line);
+    }
+
+    window.addEventListener('error', e => {
+      log('window.error', {
+        message: e.message,
+        filename: e.filename,
+        lineno: e.lineno,
+        colno: e.colno,
+        error: e.error
+      });
+    });
+
+    window.addEventListener('unhandledrejection', e => {
+      log('unhandledrejection', { reason: e.reason });
+    });
+
+    async function dumpEnv(label = 'env') {
+      let permQuery = null;
+      try {
+        const status = await navigator.permissions?.query({ name: 'notifications' });
+        permQuery = status ? { state: status.state } : null;
+      } catch (error) {
+        permQuery = { error };
+      }
+
+      const reg = await navigator.serviceWorker?.getRegistration().catch(error => ({ error }));
+      log(label, {
+        href: location.href,
+        origin: location.origin,
+        isSecureContext: window.isSecureContext,
+        userAgent: navigator.userAgent,
+        hasNotification: 'Notification' in window,
+        Notification_permission: window.Notification?.permission ?? null,
+        permissions_query_notifications: permQuery,
+        visibilityState: document.visibilityState,
+        hasFocus: document.hasFocus(),
+        userActivation: navigator.userActivation ? {
+          isActive: navigator.userActivation.isActive,
+          hasBeenActive: navigator.userActivation.hasBeenActive
+        } : null,
+        sw_controller: navigator.serviceWorker?.controller?.scriptURL ?? null,
+        sw_registration: reg && !reg.error ? {
+          scope: reg.scope,
+          installing: reg.installing?.state ?? null,
+          waiting: reg.waiting?.state ?? null,
+          active: reg.active?.state ?? null
+        } : reg
+      });
+    }
+
+    dumpEnvBtn.onclick = () => dumpEnv('manual_dump');
+    copyLogBtn.onclick = async () => {
+      try {
+        await navigator.clipboard.writeText(logLines.join('\n'));
+        log('clipboard_copied', { lines: logLines.length });
+      } catch (error) {
+        log('clipboard_error', { error });
+      }
+    };
+    clearLogBtn.onclick = () => {
+      logLines.length = 0;
+      debugLog.textContent = '';
     };
 
     let file;
@@ -96,36 +192,97 @@
     function report(message) {
       notificationResult.textContent = message;
       notificationResult.hidden = !message;
+      log('report', { message });
     }
 
-    const workerReady = navigator.serviceWorker?.register('./sw.js')
-      .then(() => navigator.serviceWorker.ready)
-      .catch(error => {
+    await dumpEnv('startup');
+
+    const workerReady = (async () => {
+      if (!('serviceWorker' in navigator)) {
+        log('sw_unsupported');
+        return null;
+      }
+      try {
+        log('sw_register_start', { script: './sw.js' });
+        const reg = await navigator.serviceWorker.register('./sw.js');
+        log('sw_registered', {
+          scope: reg.scope,
+          installing: reg.installing?.state ?? null,
+          waiting: reg.waiting?.state ?? null,
+          active: reg.active?.state ?? null
+        });
+        const readyReg = await navigator.serviceWorker.ready;
+        log('sw_ready', { scope: readyReg.scope, active: readyReg.active?.state ?? null });
+        return readyReg;
+      } catch (error) {
+        log('sw_register_error', { error });
         report('Service worker: ' + error.message);
         return null;
-      });
+      }
+    })();
 
-    if (workerReady && window.Notification) {
-      workerReady.then(registration => { notify.disabled = !registration; });
-      navigator.permissions.query({ name: 'notifications' }).then(status => {
+    if (window.Notification) {
+      workerReady.then(registration => {
+        notify.disabled = !registration;
+        log('notify_button_state', { disabled: notify.disabled });
+      });
+      navigator.permissions?.query({ name: 'notifications' }).then(status => {
+        log('permissions_initial', { state: status.state });
         status.onchange = () => {
+          log('permissions_onchange', { state: status.state });
           if (status.state === 'granted') {
             report('');
             if (isActive()) updateWorkoutNotification();
           }
         };
-      }).catch(console.error);
+      }).catch(error => log('permissions_query_error', { error }));
     } else {
+      log('notification_api_missing');
       report('Deze browser ondersteunt geen systeemmeldingen op deze pagina.');
     }
 
-    async function askForNotifications() {
-      if (!window.Notification) return false;
+    async function askForNotifications(source = 'unknown') {
+      if (!window.Notification) {
+        log('requestPermission_skip_no_api', { source });
+        return false;
+      }
       const before = Notification.permission;
-      const result = before === 'default' ? await Notification.requestPermission() : before;
+      const t0 = performance.now();
+      log('requestPermission_start', {
+        source,
+        before,
+        visibilityState: document.visibilityState,
+        hasFocus: document.hasFocus(),
+        userActivation: navigator.userActivation ? {
+          isActive: navigator.userActivation.isActive,
+          hasBeenActive: navigator.userActivation.hasBeenActive
+        } : null
+      });
+
+      let result;
+      try {
+        result = before === 'default' ? await Notification.requestPermission() : before;
+      } catch (error) {
+        log('requestPermission_throw', {
+          source,
+          ms: Math.round(performance.now() - t0),
+          error
+        });
+        report('Request fout: ' + (error?.name || '') + ' ' + (error?.message || error));
+        return false;
+      }
+
+      const after = Notification.permission;
+      log('requestPermission_end', {
+        source,
+        ms: Math.round(performance.now() - t0),
+        before,
+        result,
+        after
+      });
+
       if (result !== 'granted') {
-        report('Toestemming: ' + before + ' → ' + result +
-          ' (huidig: ' + Notification.permission + ')');
+        report(`Toestemming: ${before} → ${result} (huidig: ${after})`);
         return false;
       }
       report('');
@@ -135,6 +292,11 @@
     async function updateWorkoutNotification() {
       try {
         const registration = await workerReady;
+        log('updateWorkoutNotification_check', {
+          hasRegistration: Boolean(registration),
+          permission: window.Notification?.permission ?? null,
+          active: isActive()
+        });
         if (!registration || Notification.permission !== 'granted') return;
         const current = await registration.getNotifications({ tag: 'workout' });
         if (!isActive()) {
@@ -146,22 +308,29 @@
             requireInteraction: true,
             data: { url: location.href, start: workout.startTime }
           });
+          log('workout_notification_shown', { start: workout.startTime });
         }
       } catch (error) {
+        log('updateWorkoutNotification_error', { error });
         report('Workoutmelding: ' + error.message);
       }
     }
 
     notify.onclick = async () => {
+      log('notify_click_start');
       try {
-        if (!await askForNotifications()) return;
+        const ok = await askForNotifications('notify.onclick');
+        if (!ok) return;
         const registration = await workerReady;
+        log('showNotification_start', { tag: 'workout-test', hasReg: Boolean(registration) });
         await registration.showNotification('Testmelding', {
           tag: 'workout-test', renotify: true, data: { url: location.href }
         });
         const tests = await registration.getNotifications({ tag: 'workout-test' });
+        log('showNotification_done', { count: tests.length });
         report(tests.length ? 'Testmelding geregistreerd.' : 'Geen testmelding geregistreerd.');
       } catch (error) {
+        log('notify_click_error', { error });
         report('Testmelding: ' + error.message);
       }
     };
@@ -226,9 +395,7 @@
               (last.endTime === null || Number.isFinite(Date.parse(last.endTime)))) {
             workout = last;
           }
-        } catch {
-          // A JSON file without workout data can still be opened.
-        }
+        } catch {}
       }
 
       workoutPanel.hidden = !file;
@@ -301,17 +468,16 @@
         if (await handle.queryPermission(access) !== 'granted' &&
             await handle.requestPermission(access) !== 'granted') return;
 
-        if (!stopping && window.Notification?.permission === 'default' &&
-            navigator.userActivation.isActive) {
-          await askForNotifications().catch(error => report(error.message));
+        if (!stopping && window.Notification?.permission === 'default') {
+          await askForNotifications('toggleWorkout.onclick').catch(error => log('toggle_notify_error', { error }));
         }
 
         const content = JSON.stringify(data, null, 2);
         await writeFile(handle, content);
         json.value = content;
         await setFile(handle);
-
       } catch (error) {
+        log('toggleWorkout_error', { error });
         alert(error.message);
       } finally {
         open.disabled = close.disabled = save.disabled = json.disabled = toggleWorkout.disabled = false;
@@ -319,6 +485,10 @@
     };
 
     document.addEventListener('visibilitychange', () => {
+      log('visibilitychange', {
+        visibilityState: document.visibilityState,
+        permission: window.Notification?.permission ?? null
+      });
       if (!document.hidden && isActive()) updateWorkoutNotification();
     });
 
