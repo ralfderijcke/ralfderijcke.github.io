@@ -10,15 +10,13 @@
     <p>
       <button id="open" type="button" disabled>Open</button>
       <button id="save" type="button" disabled>Save</button>
-      <button id="reopen" type="button" hidden>Open last file</button>
     </p>
-    <textarea id="json" aria-label="JSON content" rows="20" cols="60" spellcheck="false">{}</textarea>
+    <textarea id="json" aria-label="JSON content" rows="20" cols="60" spellcheck="false" disabled></textarea>
   </main>
 
   <script type="module">
     const open = document.getElementById('open');
     const save = document.getElementById('save');
-    const reopen = document.getElementById('reopen');
     const json = document.getElementById('json');
     const options = {
       types: [{ accept: { 'application/json': ['.json'] } }]
@@ -42,13 +40,14 @@
     }
 
     let file;
-    const previous = await lastFile();
+    const stored = await lastFile();
+    const previous = stored?.handle ?? stored;
+    if (stored?.handle) await lastFile(previous);
 
     async function load(handle) {
       json.value = await (await handle.getFile()).text();
       file = handle;
-      reopen.hidden = true;
-      await lastFile(file);
+      await lastFile(handle);
     }
 
     open.onclick = async () => {
@@ -62,25 +61,23 @@
         suggestedName: 'data.json'
       });
       if (await handle.requestPermission({ mode: 'readwrite' }) !== 'granted') return;
+      const content = json.value;
       const writer = await handle.createWritable();
-      await writer.write(json.value);
+      await writer.write(content);
       await writer.close();
       file = handle;
-      reopen.hidden = true;
-      await lastFile(file);
-    };
-
-    reopen.onclick = async () => {
-      if (await previous.requestPermission() === 'granted') await load(previous);
+      await lastFile(handle);
     };
 
     try {
-      if (previous) {
-        if (await previous.queryPermission() === 'granted') await load(previous);
-        else reopen.hidden = false;
+      if (previous && (
+        await previous.queryPermission({ mode: 'read' }) === 'granted' ||
+        await previous.requestPermission({ mode: 'read' }) === 'granted'
+      )) {
+        await load(previous);
       }
     } finally {
-      open.disabled = save.disabled = false;
+      open.disabled = save.disabled = json.disabled = false;
     }
   </script>
 </body>
