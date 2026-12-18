@@ -1,21 +1,49 @@
 <!doctype html>
-<html lang="en">
+<html lang="nl">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>JSON file</title>
+  <title>JSON-bestand</title>
+  <style>
+    body { margin: 8px; }
+    button {
+      min-width: 48px;
+      min-height: 48px;
+      margin: 0 8px 8px 0;
+      padding: 0 12px;
+      font: inherit;
+    }
+    textarea {
+      display: block;
+      width: 100%;
+      box-sizing: border-box;
+      resize: vertical;
+    }
+    dialog {
+      max-width: calc(100% - 16px);
+      box-sizing: border-box;
+      overflow-wrap: anywhere;
+    }
+    dialog form { text-align: right; }
+  </style>
 </head>
-<body style="margin:0">
-  <button id="resume" type="button" style="max-width:100%;overflow-wrap:anywhere" hidden></button>
-  <main id="editor">
-    <button id="open" type="button" disabled>Open</button>
-    <button id="save" type="button" disabled>Save</button>
-    <textarea id="json" aria-label="JSON content" rows="20" style="display:block;width:100%;box-sizing:border-box" spellcheck="false" disabled></textarea>
+<body>
+  <main>
+    <button id="open" type="button" disabled>Openen</button>
+    <button id="save" type="button" disabled>Opslaan</button>
+    <textarea id="json" aria-label="JSON-inhoud" rows="20" spellcheck="false" disabled></textarea>
   </main>
+
+  <dialog id="resume" aria-labelledby="question">
+    <p id="question"></p>
+    <form method="dialog">
+      <button value="cancel">Annuleren</button>
+      <button id="resumeOpen" type="button">Openen</button>
+    </form>
+  </dialog>
 
   <script type="module">
     const resume = document.getElementById('resume');
-    const editor = document.getElementById('editor');
     const open = document.getElementById('open');
     const save = document.getElementById('save');
     const json = document.getElementById('json');
@@ -75,20 +103,17 @@
         if (await previous.queryPermission({ mode: 'read' }) === 'granted') {
           await load(previous);
         } else {
-          editor.hidden = true;
-          resume.textContent = 'Tik op het scherm om ' + previous.name + ' te openen.';
-          resume.hidden = false;
+          document.getElementById('question').textContent =
+            '‘' + previous.name + '’ opnieuw openen?';
 
-          document.addEventListener('click', async () => {
-            try {
-              if (await previous.requestPermission({ mode: 'read' }) === 'granted') {
-                await load(previous);
-              }
-            } finally {
-              resume.hidden = true;
-              editor.hidden = false;
+          document.getElementById('resumeOpen').onclick = async () => {
+            resume.close();
+            if (await previous.requestPermission({ mode: 'read' }) === 'granted') {
+              await load(previous);
             }
-          }, { once: true });
+          };
+
+          resume.showModal();
         }
       }
     } finally {
