@@ -5,16 +5,17 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>JSON file</title>
 </head>
-<body>
-  <main>
-    <p>
-      <button id="open" type="button" disabled>Open</button>
-      <button id="save" type="button" disabled>Save</button>
-    </p>
-    <textarea id="json" aria-label="JSON content" rows="20" cols="60" spellcheck="false" disabled></textarea>
+<body style="margin:0">
+  <button id="resume" type="button" style="max-width:100%;overflow-wrap:anywhere" hidden></button>
+  <main id="editor">
+    <button id="open" type="button" disabled>Open</button>
+    <button id="save" type="button" disabled>Save</button>
+    <textarea id="json" aria-label="JSON content" rows="20" style="display:block;width:100%;box-sizing:border-box" spellcheck="false" disabled></textarea>
   </main>
 
   <script type="module">
+    const resume = document.getElementById('resume');
+    const editor = document.getElementById('editor');
     const open = document.getElementById('open');
     const save = document.getElementById('save');
     const json = document.getElementById('json');
@@ -70,11 +71,25 @@
     };
 
     try {
-      if (previous && (
-        await previous.queryPermission({ mode: 'read' }) === 'granted' ||
-        await previous.requestPermission({ mode: 'read' }) === 'granted'
-      )) {
-        await load(previous);
+      if (previous) {
+        if (await previous.queryPermission({ mode: 'read' }) === 'granted') {
+          await load(previous);
+        } else {
+          editor.hidden = true;
+          resume.textContent = 'Tik op het scherm om ' + previous.name + ' te openen.';
+          resume.hidden = false;
+
+          document.addEventListener('click', async () => {
+            try {
+              if (await previous.requestPermission({ mode: 'read' }) === 'granted') {
+                await load(previous);
+              }
+            } finally {
+              resume.hidden = true;
+              editor.hidden = false;
+            }
+          }, { once: true });
+        }
       }
     } finally {
       open.disabled = save.disabled = json.disabled = false;
