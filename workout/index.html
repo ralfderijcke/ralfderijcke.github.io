@@ -36,6 +36,7 @@
       overflow-wrap: anywhere;
     }
     dialog form { text-align: right; }
+    #elapsed { font-variant-numeric: tabular-nums; }
   </style>
 </head>
 <body>
@@ -44,6 +45,10 @@
     <button id="close" type="button" hidden>Sluiten</button>
     <button id="save" type="button" disabled>Opslaan</button>
     <p id="filename" hidden></p>
+    <div id="workout" hidden>
+      <button id="toggleWorkout" type="button">Start</button>
+      <output id="elapsed" aria-label="Workoutduur">00:00:00</output>
+    </div>
     <textarea id="json" aria-label="JSON-inhoud" rows="20" spellcheck="false" disabled></textarea>
   </main>
 
@@ -62,9 +67,18 @@
     const save = document.getElementById('save');
     const filename = document.getElementById('filename');
     const json = document.getElementById('json');
+    const workoutPanel = document.getElementById('workout');
+    const toggleWorkout = document.getElementById('toggleWorkout');
+    const elapsed = document.getElementById('elapsed');
     const options = {
       types: [{ accept: { 'application/json': ['.json'] } }]
     };
+
+    const notificationRegistration = 'serviceWorker' in navigator && 'Notification' in window
+      ? navigator.serviceWorker.register('./sw.js')
+          .then(() => navigator.serviceWorker.ready)
+          .catch(error => { console.error(error); return null; })
+      : Promise.resolve(null);
 
     const db = await new Promise((resolve, reject) => {
       const request = indexedDB.open('json-file', 1);
@@ -87,6 +101,9 @@
     }
 
     let file;
+    let workout;
+    let timer;
+    let notificationUpdate = Promise.resolve();
     const stored = await lastFile();
     const previous = stored?.handle ?? stored;
     if (stored?.handle) await lastFile(previous);
@@ -97,6 +114,83 @@
       filename.textContent = file?.name ?? '';
       filename.hidden = close.hidden = !file;
       if (!file) json.value = '';
+      refreshWorkout();
+      syncNotification();
+    }
+
+    function isActive() {
+      return workout?.endTime === null;
+    }
+
+    function renderElapsed() {
+      const ms = workout
+        ? (isActive() ? Date.now() : Date.parse(workout.endTime)) - Date.parse(workout.startTime)
+        : 0;
+      const seconds = Math.max(0, Math.floor(ms / 1000));
+      elapsed.value = [
+        Math.floor(seconds / 3600),
+        Math.floor(seconds / 60) % 60,
+        seconds % 60
+      ].map(value => String(value).padStart(2, '0')).join(':');
+    }
+
+    function refreshWorkout() {
+      workout = null;
+      if (file) {
+        try {
+          const list = JSON.parse(json.value)?.workouts;
+          const last = Array.isArray(list) ? list.at(-1) : null;
+          if (last && Number.isFinite(Date.parse(last.startTime)) &&
+              (last.endTime === null || Number.isFinite(Date.parse(last.endTime)))) {
+            workout = last;
+          }
+        } catch {
+          // A JSON file without workout data can still be opened.
+        }
+      }
+
+      workoutPanel.hidden = !file;
+      toggleWorkout.textContent = isActive() ? 'Stop' : 'Start';
+      clearInterval(timer);
+      renderElapsed();
+      if (isActive()) timer = setInterval(renderElapsed, 1000);
+    }
+
+    function syncNotification() {
+      notificationUpdate = notificationUpdate.then(async () => {
+        const registration = await notificationRegistration;
+        if (!registration) return;
+
+        const notifications = await registration.getNotifications({ tag: 'workout-active' });
+        if (!file || !isActive() || Notification.permission !== 'granted') {
+          notifications.forEach(notification => notification.close());
+          return;
+        }
+
+        if (notifications.some(notification => notification.data?.startTime === workout.startTime)) return;
+
+        await registration.showNotification('Workout actief', {
+          body: 'Ga naar workout',
+          tag: 'workout-active',
+          requireInteraction: true,
+          silent: true,
+          timestamp: Date.parse(workout.startTime),
+          data: { url: location.href, startTime: workout.startTime }
+        });
+      }).catch(console.error);
+    }
+
+    document.addEventListener('visibilitychange', () => {
+      if (!document.hidden && file) {
+        renderElapsed();
+        syncNotification();
+      }
+    });
+
+    async function writeFile(handle, content) {
+      const writer = await handle.createWritable();
+      await writer.write(content);
+      await writer.close();
     }
 
     async function load(handle) {
@@ -118,10 +212,58 @@
       });
       if (await handle.requestPermission({ mode: 'readwrite' }) !== 'granted') return;
       const content = json.value;
-      const writer = await handle.createWritable();
-      await writer.write(content);
-      await writer.close();
+      await writeFile(handle, content);
       await setFile(handle);
+    };
+
+    toggleWorkout.onclick = async () => {
+      const handle = file;
+      if (!handle) return;
+
+      const now = new Date();
+      const stopping = isActive();
+      open.disabled = close.disabled = save.disabled = json.disabled = toggleWorkout.disabled = true;
+
+      try {
+        const data = json.value.trim() ? JSON.parse(json.value) : {};
+        if (!data || typeof data !== 'object' || Array.isArray(data)) {
+          throw new Error('Gebruik een JSON-object voor workouts.');
+        }
+        if (data.workouts === undefined) data.workouts = [];
+        if (!Array.isArray(data.workouts)) throw new Error('workouts moet een lijst zijn.');
+
+        if (stopping) {
+          const entry = data.workouts.at(-1);
+          if (entry?.startTime !== workout.startTime || entry.endTime !== null) {
+            throw new Error('De actieve workout ontbreekt in de JSON-inhoud.');
+          }
+          entry.endTime = now.toISOString();
+          entry.durationMs = Math.max(0, now.getTime() - Date.parse(entry.startTime));
+        } else {
+          if (data.workouts.at(-1)?.endTime === null) {
+            throw new Error('Sla de JSON-inhoud eerst op.');
+          }
+          data.workouts.push({ startTime: now.toISOString(), endTime: null });
+        }
+
+        const writePermission = handle.requestPermission({ mode: 'readwrite' });
+        const noticePermission = !stopping && 'serviceWorker' in navigator && 'Notification' in window && Notification.permission === 'default'
+          ? Notification.requestPermission().catch(console.error)
+          : null;
+
+        if (await writePermission !== 'granted') return;
+
+        const content = JSON.stringify(data, null, 2);
+        await writeFile(handle, content);
+        json.value = content;
+        await setFile(handle);
+
+        if (noticePermission) noticePermission.then(syncNotification);
+      } catch (error) {
+        alert(error.message);
+      } finally {
+        open.disabled = close.disabled = save.disabled = json.disabled = toggleWorkout.disabled = false;
+      }
     };
 
     try {
@@ -147,6 +289,8 @@
 
           resume.showModal();
         }
+      } else {
+        syncNotification();
       }
     } finally {
       open.disabled = save.disabled = json.disabled = false;
