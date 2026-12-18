@@ -93,69 +93,77 @@
     let workout;
     let timer;
 
-    let workerError;
-    const workerReady = (async () => {
-      await navigator.serviceWorker.register('./sw.js');
-      return navigator.serviceWorker.ready;
-    })().catch(error => {
-      workerError = error;
-      return null;
-    }).finally(() => {
-      notify.disabled = false;
-    });
+    function report(message) {
+      notificationResult.textContent = message;
+      notificationResult.hidden = !message;
+    }
 
-    async function showNotification(title, body, tag) {
-      const registration = await workerReady;
-      if (!registration) throw workerError;
-      if (tag === 'workout' && !isActive()) return;
-      await registration.showNotification(title, {
-        body,
-        tag,
-        renotify: true,
-        requireInteraction: tag === 'workout',
-        data: { url: location.href }
+    const workerReady = navigator.serviceWorker?.register('./sw.js')
+      .then(() => navigator.serviceWorker.ready)
+      .catch(error => {
+        report('Service worker: ' + error.message);
+        return null;
       });
+
+    if (workerReady && window.Notification) {
+      workerReady.then(registration => { notify.disabled = !registration; });
+      navigator.permissions.query({ name: 'notifications' }).then(status => {
+        status.onchange = () => {
+          if (status.state === 'granted') {
+            report('');
+            if (isActive()) updateWorkoutNotification();
+          }
+        };
+      }).catch(console.error);
+    } else {
+      report('Deze browser ondersteunt geen systeemmeldingen op deze pagina.');
+    }
+
+    async function askForNotifications() {
+      if (!window.Notification) return false;
+      const before = Notification.permission;
+      const result = before === 'default' ? await Notification.requestPermission() : before;
+      if (result !== 'granted') {
+        report('Toestemming: ' + before + ' → ' + result +
+          ' (huidig: ' + Notification.permission + ')');
+        return false;
+      }
+      report('');
+      return true;
     }
 
     async function updateWorkoutNotification() {
-      if (isActive()) {
-        if (window.Notification?.permission === 'granted') {
-          await showNotification('Workout actief', 'Ga naar workout', 'workout');
-        }
-      } else {
+      try {
         const registration = await workerReady;
-        if (!registration) return;
-        const notifications = await registration.getNotifications({ tag: 'workout' });
-        notifications.forEach(notification => notification.close());
+        if (!registration || Notification.permission !== 'granted') return;
+        const current = await registration.getNotifications({ tag: 'workout' });
+        if (!isActive()) {
+          current.forEach(item => item.close());
+        } else if (!current.some(item => item.data?.start === workout.startTime)) {
+          await registration.showNotification('Workout actief', {
+            body: 'Ga naar workout',
+            tag: 'workout',
+            requireInteraction: true,
+            data: { url: location.href, start: workout.startTime }
+          });
+        }
+      } catch (error) {
+        report('Workoutmelding: ' + error.message);
       }
     }
 
     notify.onclick = async () => {
-      notificationResult.hidden = true;
       try {
-        if (workerError) throw workerError;
-        const before = Notification.permission;
-        // Ask directly from the click, and only while permission is undecided.
-        const permission = before === 'default'
-          ? await Notification.requestPermission()
-          : before;
-
-        const result = 'Toestemming: ' + before + ' → ' + permission +
-          ' (huidig: ' + Notification.permission + ')';
-        if (permission !== 'granted') {
-          notificationResult.textContent = result;
-        } else {
-          await showNotification('Testmelding', 'Melding ontvangen.', 'workout-test');
-          const registration = await workerReady;
-          const notifications = await registration.getNotifications({ tag: 'workout-test' });
-          notificationResult.textContent = result + ' · Testmelding: ' +
-            (notifications.length ? 'geregistreerd' : 'niet geregistreerd');
-          if (before !== 'granted' && isActive()) await updateWorkoutNotification();
-        }
+        if (!await askForNotifications()) return;
+        const registration = await workerReady;
+        await registration.showNotification('Testmelding', {
+          tag: 'workout-test', renotify: true, data: { url: location.href }
+        });
+        const tests = await registration.getNotifications({ tag: 'workout-test' });
+        report(tests.length ? 'Testmelding geregistreerd.' : 'Geen testmelding geregistreerd.');
       } catch (error) {
-        notificationResult.textContent = 'Meldingsfout: ' + error.message;
+        report('Testmelding: ' + error.message);
       }
-      notificationResult.hidden = false;
     };
 
     const db = await new Promise((resolve, reject) => {
@@ -183,16 +191,13 @@
     if (stored?.handle) await lastFile(previous);
 
     async function setFile(handle) {
-      const previousStart = isActive() ? workout.startTime : null;
       await lastFile(handle);
       file = handle;
       filename.textContent = file?.name ?? '';
       filename.hidden = close.hidden = !file;
       if (!file) json.value = '';
       refreshWorkout();
-      if (!isActive() || workout.startTime !== previousStart) {
-        await updateWorkoutNotification().catch(console.error);
-      }
+      updateWorkoutNotification();
     }
 
     function isActive() {
@@ -292,7 +297,14 @@
           data.workouts.push({ startTime: now.toISOString(), endTime: null });
         }
 
-        if (await handle.requestPermission({ mode: 'readwrite' }) !== 'granted') return;
+        const access = { mode: 'readwrite' };
+        if (await handle.queryPermission(access) !== 'granted' &&
+            await handle.requestPermission(access) !== 'granted') return;
+
+        if (!stopping && window.Notification?.permission === 'default' &&
+            navigator.userActivation.isActive) {
+          await askForNotifications().catch(error => report(error.message));
+        }
 
         const content = JSON.stringify(data, null, 2);
         await writeFile(handle, content);
@@ -306,8 +318,8 @@
       }
     };
 
-    window.addEventListener('pageshow', event => {
-      if (event.persisted && isActive()) updateWorkoutNotification().catch(console.error);
+    document.addEventListener('visibilitychange', () => {
+      if (!document.hidden && isActive()) updateWorkoutNotification();
     });
 
     try {
