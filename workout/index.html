@@ -26,7 +26,7 @@
       font-size: 16px;
       resize: vertical;
     }
-    #filename {
+    #filename, #notificationStatus {
       margin: 0 0 8px;
       overflow-wrap: anywhere;
     }
@@ -48,6 +48,8 @@
     <div id="workout" hidden>
       <button id="toggleWorkout" type="button">Start</button>
       <output id="elapsed" aria-label="Workoutduur">00:00:00</output>
+      <button id="enableNotifications" type="button" hidden>Meldingen toestaan</button>
+      <p id="notificationStatus" role="status" hidden></p>
     </div>
     <textarea id="json" aria-label="JSON-inhoud" rows="20" spellcheck="false" disabled></textarea>
   </main>
@@ -70,15 +72,11 @@
     const workoutPanel = document.getElementById('workout');
     const toggleWorkout = document.getElementById('toggleWorkout');
     const elapsed = document.getElementById('elapsed');
+    const enableNotifications = document.getElementById('enableNotifications');
+    const notificationStatus = document.getElementById('notificationStatus');
     const options = {
       types: [{ accept: { 'application/json': ['.json'] } }]
     };
-
-    const notificationRegistration = 'serviceWorker' in navigator && 'Notification' in window
-      ? navigator.serviceWorker.register('./sw.js')
-          .then(() => navigator.serviceWorker.ready)
-          .catch(error => { console.error(error); return null; })
-      : Promise.resolve(null);
 
     const db = await new Promise((resolve, reject) => {
       const request = indexedDB.open('json-file', 1);
@@ -104,6 +102,24 @@
     let workout;
     let timer;
     let notificationUpdate = Promise.resolve();
+    let workerError = '';
+    const supportsNotifications = 'serviceWorker' in navigator && 'Notification' in window;
+    const notificationRegistration = supportsNotifications
+      ? navigator.serviceWorker.register('./sw.js', { updateViaCache: 'none' })
+          .then(registration => {
+            if (!registration.active) {
+              navigator.serviceWorker.ready.then(() => {
+                if (file) syncNotification();
+              });
+            }
+            return registration;
+          })
+          .catch(error => {
+            workerError = error.message;
+            return null;
+          })
+      : Promise.resolve(null);
+
     const stored = await lastFile();
     const previous = stored?.handle ?? stored;
     if (stored?.handle) await lastFile(previous);
@@ -156,28 +172,86 @@
       if (isActive()) timer = setInterval(renderElapsed, 1000);
     }
 
+    function showNotificationStatus(message, canEnable = false) {
+      const active = Boolean(file && isActive());
+      notificationStatus.textContent = message;
+      notificationStatus.hidden = !active || !message;
+      enableNotifications.hidden = !active || !canEnable;
+    }
+
     function syncNotification() {
       notificationUpdate = notificationUpdate.then(async () => {
         const registration = await notificationRegistration;
-        if (!registration) return;
 
-        const notifications = await registration.getNotifications({ tag: 'workout-active' });
-        if (!file || !isActive() || Notification.permission !== 'granted') {
-          notifications.forEach(notification => notification.close());
+        if (!registration) {
+          showNotificationStatus(workerError
+            ? 'Service worker: ' + workerError
+            : 'Deze browser ondersteunt geen lokale meldingen.');
           return;
         }
 
-        if (notifications.some(notification => notification.data?.startTime === workout.startTime)) return;
+        if (!registration.active) {
+          showNotificationStatus('Service worker wordt gestart.');
+          return;
+        }
 
-        await registration.showNotification('Workout actief', {
-          body: 'Ga naar workout',
-          tag: 'workout-active',
-          requireInteraction: true,
-          silent: true,
-          timestamp: Date.parse(workout.startTime),
-          data: { url: location.href, startTime: workout.startTime }
-        });
-      }).catch(console.error);
+        if (file && isActive() && Notification.permission === 'denied') {
+          showNotificationStatus('Meldingen geblokkeerd. Sta ze toe in de Chrome-site-instellingen.');
+          return;
+        }
+
+        if (file && isActive() && Notification.permission !== 'granted') {
+          showNotificationStatus('Toestemming voor meldingen nodig.', true);
+          return;
+        }
+
+        const notifications = await registration.getNotifications({ tag: 'workout-active' });
+
+        if (!file || !isActive()) {
+          notifications.forEach(notification => notification.close());
+          showNotificationStatus('');
+          return;
+        }
+
+        if (!notifications.some(notification => notification.data?.startTime === workout.startTime)) {
+          await registration.showNotification('Workout actief', {
+            body: 'Ga naar workout',
+            tag: 'workout-active',
+            requireInteraction: true,
+            timestamp: Date.parse(workout.startTime),
+            data: { url: location.href, startTime: workout.startTime }
+          });
+        }
+
+        const posted = await registration.getNotifications({ tag: 'workout-active' });
+        showNotificationStatus(posted.length
+          ? 'Melding geregistreerd door Chrome.'
+          : 'Chrome heeft geen melding geregistreerd.');
+      }).catch(error => {
+        showNotificationStatus('Meldingsfout: ' + error.message);
+      });
+    }
+
+    enableNotifications.onclick = async () => {
+      enableNotifications.disabled = true;
+      try {
+        await Notification.requestPermission();
+        syncNotification();
+      } catch (error) {
+        showNotificationStatus('Meldingsfout: ' + error.message, true);
+      } finally {
+        enableNotifications.disabled = false;
+      }
+    };
+
+    if (supportsNotifications && 'permissions' in navigator) {
+      navigator.permissions.query({ name: 'notifications' })
+        .then(permission => {
+          permission.onchange = () => {
+            if (file) syncNotification();
+          };
+        })
+        .catch(console.error);
     }
 
     document.addEventListener('visibilitychange', () => {
@@ -246,19 +320,13 @@
           data.workouts.push({ startTime: now.toISOString(), endTime: null });
         }
 
-        const writePermission = handle.requestPermission({ mode: 'readwrite' });
-        const noticePermission = !stopping && 'serviceWorker' in navigator && 'Notification' in window && Notification.permission === 'default'
-          ? Notification.requestPermission().catch(console.error)
-          : null;
-
-        if (await writePermission !== 'granted') return;
+        if (await handle.requestPermission({ mode: 'readwrite' }) !== 'granted') return;
 
         const content = JSON.stringify(data, null, 2);
         await writeFile(handle, content);
         json.value = content;
         await setFile(handle);
 
-        if (noticePermission) noticePermission.then(syncNotification);
       } catch (error) {
         alert(error.message);
       } finally {
