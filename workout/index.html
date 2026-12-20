@@ -3,6 +3,8 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#181818">
+  <link rel="manifest" href="./manifest.webmanifest">
   <title>Workout</title>
   <style>
     :root {
@@ -164,7 +166,6 @@
   </aside>
 
   <script type="module">
-    // Cache DOM references once during module initialization.
     const openButton = document.getElementById('open');
     const closeButton = document.getElementById('close');
     const filenameOutput = document.getElementById('filename');
@@ -189,7 +190,6 @@
       types: [{ accept: { 'application/json': ['.json'] } }]
     };
 
-    // Track runtime state for file handles, active workout, timers, and snackbar.
     let database = null;
     let currentFile = null;
     let pendingFile = null;
@@ -201,13 +201,11 @@
     let snackbarActionHandler = null;
     let isDirty = false;
 
-    // Clear any pending snackbar auto-dismiss timer.
     function clearSnackbarTimer() {
       clearTimeout(snackbarTimer);
       snackbarTimer = null;
     }
 
-    // Reset snackbar UI fields, action callback, expansion toggle, and pin state.
     function resetSnackbarView() {
       snackbarPinned = false;
       snackbarActionHandler = null;
@@ -221,14 +219,12 @@
       snackbarDetailsToggle.setAttribute('aria-expanded', 'false');
     }
 
-    // Schedule auto-dismiss unless pinned or showing expanded details.
     function scheduleSnackbarDismiss() {
       clearSnackbarTimer();
       if (snackbar.hidden || snackbarPinned || !snackbarDetails.hidden) return;
       snackbarTimer = setTimeout(dismissSnackbar, SNACKBAR_DURATION_MS);
     }
 
-    // Hide the snackbar and restore its default status ARIA attributes.
     function dismissSnackbar() {
       clearSnackbarTimer();
       snackbar.hidden = true;
@@ -237,7 +233,6 @@
       resetSnackbarView();
     }
 
-    // Format error metadata for optional expandable details.
     function formatErrorDetails(error) {
       if (error instanceof Error) {
         return error.stack || `${error.name}: ${error.message}`;
@@ -252,7 +247,6 @@
       return error ? String(error) : '';
     }
 
-    // Display a status or error message with an optional action in the snackbar.
     function showSnackbar(message, { variant = 'status', details = '', actionLabel = '', onAction = null, persistent = false } = {}) {
       const isError = variant === 'error';
       clearSnackbarTimer();
@@ -272,7 +266,6 @@
       scheduleSnackbarDismiss();
     }
 
-    // Log errors to the console and display them in the snackbar.
     function reportError(context, error) {
       const detail = error instanceof Error ? error.message : String(error ?? 'Unknown error');
       const message = context ? `${context}: ${detail}` : detail;
@@ -284,7 +277,6 @@
       });
     }
 
-    // Pin the snackbar on touch or hover so it remains visible.
     function pinSnackbar() {
       snackbarPinned = true;
       clearSnackbarTimer();
@@ -294,14 +286,12 @@
     snackbar.addEventListener('pointerenter', pinSnackbar);
     snackbarClose.addEventListener('click', dismissSnackbar);
 
-    // Invoke the active snackbar action and close the snackbar.
     snackbarAction.addEventListener('click', () => {
       const handler = snackbarActionHandler;
       dismissSnackbar();
       void handler?.();
     });
 
-    // Toggle expandable error details and keep the snackbar open while expanded.
     snackbarDetailsToggle.addEventListener('click', () => {
       const expanded = snackbarDetails.hidden;
       snackbarDetails.hidden = !expanded;
@@ -314,7 +304,6 @@
       }
     });
 
-    // Synchronize control visibility and disabled state with the active file state.
     function updateControlStates() {
       const hasCurrent = Boolean(currentFile);
       openButton.disabled = hasCurrent;
@@ -324,7 +313,6 @@
       jsonInput.disabled = !hasCurrent;
     }
 
-    // Temporarily lock interactive controls during async file operations.
     function setBusy(busy) {
       const hasCurrent = Boolean(currentFile);
       openButton.disabled = busy || hasCurrent;
@@ -334,7 +322,6 @@
       toggleWorkoutButton.disabled = busy;
     }
 
-    // Register the service worker once and retain a ready promise.
     const workerRegistrationPromise = navigator.serviceWorker?.register('./sw.js')
       .then(() => navigator.serviceWorker.ready)
       .catch(error => {
@@ -342,7 +329,6 @@
         return null;
       });
 
-    // Re-sync workout notifications when permission changes to granted.
     if (workerRegistrationPromise && window.Notification) {
       navigator.permissions?.query({ name: 'notifications' })
         .then(status => {
@@ -355,7 +341,6 @@
         .catch(() => {});
     }
 
-    // Request notification permission only when still in the default state.
     async function requestNotificationPermission() {
       if (!window.Notification) {
         reportError('Notifications', 'Not supported in this browser.');
@@ -375,7 +360,6 @@
       return true;
     }
 
-    // Ensure the workout notification matches the current active session state.
     async function syncWorkoutNotification() {
       try {
         const registration = await workerRegistrationPromise;
@@ -403,7 +387,6 @@
       }
     }
 
-    // Allow triggering a test notification at any time.
     notifyButton.onclick = async () => {
       try {
         if (!await requestNotificationPermission()) return;
@@ -421,7 +404,6 @@
       }
     };
 
-    // Open IndexedDB storage for persisting the last opened file handle.
     function openDatabase() {
       return new Promise((resolve, reject) => {
         const request = indexedDB.open(DB_NAME, 1);
@@ -431,7 +413,6 @@
       });
     }
 
-    // Read the last persisted file handle if storage is available.
     function readLastFileHandle() {
       if (!database) return Promise.resolve(null);
       return new Promise((resolve, reject) => {
@@ -442,7 +423,6 @@
       });
     }
 
-    // Save the active file handle to IndexedDB.
     function writeLastFileHandle(handle) {
       if (!database) return Promise.resolve();
       return new Promise((resolve, reject) => {
@@ -453,7 +433,6 @@
       });
     }
 
-    // Remove the persisted file handle from IndexedDB.
     function clearLastFileHandle() {
       if (!database) return Promise.resolve();
       return new Promise((resolve, reject) => {
@@ -464,12 +443,10 @@
       });
     }
 
-    // Determine whether the latest workout entry is still open.
     function isWorkoutActive() {
       return activeWorkout?.endTime === null;
     }
 
-    // Format duration in milliseconds as HH:MM:SS.
     function formatDuration(durationMs) {
       const totalSeconds = Math.max(0, Math.floor(durationMs / 1000));
       return [
@@ -479,7 +456,6 @@
       ].map(unit => String(unit).padStart(2, '0')).join(':');
     }
 
-    // Render elapsed workout duration to the output element.
     function renderElapsed() {
       const endMs = isWorkoutActive() ? Date.now() : Date.parse(activeWorkout?.endTime ?? '');
       const startMs = Date.parse(activeWorkout?.startTime ?? '');
@@ -489,7 +465,6 @@
       elapsedOutput.value = formatDuration(durationMs);
     }
 
-    // Parse workout state from the editor and manage the elapsed timer.
     function refreshWorkoutState() {
       activeWorkout = null;
 
@@ -517,28 +492,18 @@
       }
     }
 
-    // Verify or request readwrite permission without coupling to UI errors.
-    async function ensureWritePermission(handle) {
-      const options = { mode: 'readwrite' };
-      if (await handle.queryPermission(options) === 'granted') return true;
-      return await handle.requestPermission(options) === 'granted';
-    }
-
-    // Write full text content to the file handle.
     async function writeFileContent(handle, content) {
       const writer = await handle.createWritable();
       await writer.write(content);
       await writer.close();
     }
 
-    // Persist pending editor changes when marked dirty.
     async function saveCurrentFile() {
       if (!currentFile || !isDirty) return true;
       clearTimeout(autoSaveTimer);
 
       try {
-        if (!await ensureWritePermission(currentFile)) {
-          reportError('Save failed', 'Write permission was not granted.');
+        if (await currentFile.queryPermission({ mode: 'readwrite' }) !== 'granted') {
           return false;
         }
         await writeFileContent(currentFile, jsonInput.value);
@@ -550,7 +515,6 @@
       }
     }
 
-    // Apply active file state to the UI without performing storage I/O.
     function applyFileState(handle) {
       currentFile = handle;
       if (handle) pendingFile = null;
@@ -562,7 +526,6 @@
       refreshWorkoutState();
     }
 
-    // Persist the file handle, update UI state, and sync notifications.
     async function setCurrentFile(handle) {
       try {
         if (handle) await writeLastFileHandle(handle);
@@ -574,13 +537,11 @@
       await syncWorkoutNotification();
     }
 
-    // Load text from a file handle and activate it.
     async function loadFileHandle(handle) {
       jsonInput.value = await (await handle.getFile()).text();
       await setCurrentFile(handle);
     }
 
-    // Request read permission for the stored file handle after user confirmation.
     async function reopenPendingFile() {
       const handle = pendingFile;
       if (!handle || currentFile) return;
@@ -610,7 +571,6 @@
       }
     }
 
-    // Offer a pinned snackbar action to reopen the previous file.
     function promptReopenFile(handle) {
       pendingFile = handle;
       showSnackbar(`Reopen ${handle.name}?`, {
@@ -620,7 +580,6 @@
       });
     }
 
-    // Parse and mutate workout JSON for a start or stop transition.
     function applyWorkoutToggle(rawJson, stopping, now) {
       const data = rawJson.trim() ? JSON.parse(rawJson) : {};
       if (!data || typeof data !== 'object' || Array.isArray(data)) {
@@ -654,7 +613,6 @@
       };
     }
 
-    // Debounce auto-save on manual edits and keep workout state in sync.
     jsonInput.addEventListener('input', () => {
       if (!currentFile) return;
       isDirty = true;
@@ -663,7 +621,6 @@
       autoSaveTimer = setTimeout(saveCurrentFile, AUTO_SAVE_DELAY_MS);
     });
 
-    // Open a JSON file when no file is currently active.
     openButton.onclick = async () => {
       if (currentFile) return;
       pendingFile = null;
@@ -682,13 +639,17 @@
       }
     };
 
-    // Flush pending edits before closing the active file.
     closeButton.onclick = async () => {
       if (!currentFile) return;
       const closedName = currentFile.name;
       setBusy(true);
       try {
-        if (!await saveCurrentFile()) return;
+        if (isDirty) {
+          if (await currentFile.queryPermission({ mode: 'readwrite' }) !== 'granted') {
+            await currentFile.requestPermission({ mode: 'readwrite' });
+          }
+          if (!await saveCurrentFile()) return;
+        }
         await setCurrentFile(null);
         showSnackbar(`Closed ${closedName}.`);
       } finally {
@@ -696,7 +657,6 @@
       }
     };
 
-    // Start or stop the latest workout entry and persist immediately.
     toggleWorkoutButton.onclick = async () => {
       const handle = currentFile;
       if (!handle) return;
@@ -707,27 +667,24 @@
       try {
         const { formatted, message } = applyWorkoutToggle(jsonInput.value, stopping, new Date());
 
-        if (!await ensureWritePermission(handle)) {
-          reportError('Save failed', 'Write permission was not granted.');
-          return;
-        }
-
         if (!stopping && navigator.userActivation?.isActive) {
           await requestNotificationPermission().catch(error => reportError('Notifications', error));
         }
 
         await writeFileContent(handle, formatted);
+        isDirty = false;
         jsonInput.value = formatted;
-        await setCurrentFile(handle);
+        refreshWorkoutState();
+        await syncWorkoutNotification();
         showSnackbar(message);
       } catch (error) {
+        if (error?.name === 'AbortError') return;
         reportError('Workout toggle failed', error);
       } finally {
         setBusy(false);
       }
     };
 
-    // Save when backgrounding the tab; refresh notifications when returning.
     document.addEventListener('visibilitychange', () => {
       if (document.hidden) {
         void saveCurrentFile();
@@ -736,7 +693,6 @@
       }
     });
 
-    // Restore the last file silently if granted, or offer Reopen in the snackbar.
     try {
       database = await openDatabase();
       const stored = await readLastFileHandle();
