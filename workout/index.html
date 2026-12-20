@@ -1,523 +1,687 @@
 <!doctype html>
-<html lang="nl">
+<html lang="en">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>JSON-bestand (Debug log)</title>
+  <title>Workout</title>
   <style>
     :root {
+      --font-sans: system-ui, -apple-system, sans-serif;
+      --text-base: 1rem;
+      --text-sm: 0.875rem;
+      --line-height: 1.4;
+      --space-unit: 0.5rem;
+      --border-width: 0.0625rem;
+      --radius-base: 0.375rem;
+      --control-size: 3rem;
+      --color-bg: #181818;
+      --color-surface: #252525;
+      --color-surface-elevated: #303030;
+      --color-text: #f0f0f0;
+      --color-border: #565656;
+      --color-danger: #ff8a80;
+      --color-info: #90caf9;
       color-scheme: dark;
-      font: 16px system-ui, sans-serif;
+      font: var(--text-base) / var(--line-height) var(--font-sans);
     }
-    body { margin: 8px; }
-    button, textarea, dialog, pre { border-radius: 6px; }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: var(--space-unit);
+      background: var(--color-bg);
+      color: var(--color-text);
+      overflow-wrap: anywhere;
+    }
+
+    main {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-unit);
+    }
+
+    div {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: var(--space-unit);
+    }
+
+    p, pre {
+      margin: 0;
+    }
+
     button {
-      min-width: 48px;
-      min-height: 48px;
-      margin: 0 8px 8px 0;
-      padding: 0 16px;
+      min-width: var(--control-size);
+      min-height: var(--control-size);
+      padding: 0 calc(var(--space-unit) * 2);
       font: inherit;
-      color: inherit;
-      background: #303030;
-      border: 1px solid #565656;
-      appearance: none;
+      color: var(--color-text);
+      background: var(--color-surface-elevated);
+      border: var(--border-width) solid var(--color-border);
+      border-radius: var(--radius-base);
     }
-    button:disabled { opacity: .5; }
-    textarea, pre {
-      display: block;
+
+    button:disabled {
+      opacity: 0.5;
+    }
+
+    textarea {
       width: 100%;
-      box-sizing: border-box;
-      padding: 8px;
-      font-size: 14px;
-      background: #252525;
+      padding: var(--space-unit);
+      font: var(--text-base) / var(--line-height) var(--font-sans);
+      color: var(--color-text);
+      background: var(--color-surface);
+      border: var(--border-width) solid var(--color-border);
+      border-radius: var(--radius-base);
+      resize: vertical;
+    }
+
+    output {
+      font-variant-numeric: tabular-nums;
+    }
+
+    [role="status"],
+    [role="alert"] {
+      position: fixed;
+      inset: auto var(--space-unit) var(--space-unit) var(--space-unit);
+      z-index: 10;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: var(--space-unit);
+      padding: calc(var(--space-unit) * 1.25) calc(var(--space-unit) * 1.5);
+      color: var(--color-info);
+      background: var(--color-surface-elevated);
+      border: var(--border-width) solid color-mix(in srgb, var(--color-info) 60%, var(--color-border));
+      border-radius: var(--radius-base);
+      box-shadow: 0 calc(var(--space-unit) * 0.5) calc(var(--space-unit) * 2) color-mix(in srgb, var(--color-bg) 75%, transparent);
+    }
+
+    [role="alert"] {
+      color: var(--color-danger);
+      border-color: color-mix(in srgb, var(--color-danger) 65%, var(--color-border));
+    }
+
+    [role="status"] button,
+    [role="alert"] button {
+      min-width: calc(var(--control-size) * 0.85);
+      min-height: calc(var(--control-size) * 0.85);
+      padding: 0 calc(var(--space-unit) * 1.25);
       color: inherit;
-      border: 1px solid #565656;
+      background: transparent;
+      border-color: currentColor;
+      border-radius: calc(var(--radius-base) * 0.75);
     }
-    textarea { font-size: 16px; resize: vertical; }
-    pre {
-      min-height: 220px;
-      max-height: 360px;
-      overflow: auto;
+
+    [role="status"] p,
+    [role="alert"] p {
+      flex: 1 1 calc(var(--space-unit) * 22);
+    }
+
+    [role="status"] pre,
+    [role="alert"] pre {
+      flex: 1 0 100%;
+      padding-top: var(--space-unit);
+      border-top: var(--border-width) solid color-mix(in srgb, currentColor 35%, transparent);
+      color: color-mix(in srgb, currentColor 80%, var(--color-text));
+      font-size: var(--text-sm);
       white-space: pre-wrap;
-      overflow-wrap: anywhere;
-      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
     }
-    #notificationResult { overflow-wrap: anywhere; }
-    #filename { margin: 0 0 8px; overflow-wrap: anywhere; }
-    dialog {
-      max-width: calc(100% - 16px);
-      box-sizing: border-box;
-      overflow-wrap: anywhere;
+
+    [hidden] {
+      display: none;
     }
-    dialog form { text-align: right; }
-    #elapsed { font-variant-numeric: tabular-nums; }
   </style>
 </head>
 <body>
   <main>
-    <button id="open" type="button" disabled>Openen</button>
-    <button id="close" type="button" hidden>Sluiten</button>
-    <button id="save" type="button" disabled>Opslaan</button>
+    <div>
+      <button id="open" type="button" disabled>Open</button>
+      <button id="close" type="button" hidden>Close</button>
+    </div>
     <p id="filename" hidden></p>
     <div>
       <span id="workout" hidden>
         <button id="toggleWorkout" type="button">Start</button>
-        <output id="elapsed" aria-label="Workoutduur">00:00:00</output>
+        <output id="elapsed" aria-label="Workout duration">00:00:00</output>
       </span>
-      <button id="notify" type="button" disabled>Testmelding</button>
-      <button id="dumpEnv" type="button">Log status</button>
-      <button id="copyLog" type="button">Kopieer log</button>
-      <button id="clearLog" type="button">Wis log</button>
+      <button id="notify" type="button">Test notification</button>
     </div>
-    <output id="notificationResult" role="status" hidden></output>
-    <textarea id="json" aria-label="JSON-inhoud" rows="12" spellcheck="false" disabled></textarea>
-    <pre id="debugLog" aria-label="Debug log"></pre>
+    <textarea id="json" aria-label="JSON content" rows="20" spellcheck="false" disabled></textarea>
   </main>
 
-  <dialog id="resume" aria-labelledby="question">
-    <p id="question"></p>
-    <form method="dialog">
-      <button value="cancel">Annuleren</button>
-      <button id="resumeOpen" type="button">Openen</button>
-    </form>
-  </dialog>
+  <aside id="snackbar" role="status" aria-live="polite" hidden>
+    <p id="snackbarMessage"></p>
+    <div>
+      <button id="snackbarDetailsToggle" type="button" aria-expanded="false" hidden>Details</button>
+      <button id="snackbarClose" type="button" aria-label="Dismiss notification">&times;</button>
+    </div>
+    <pre id="snackbarDetails" hidden></pre>
+  </aside>
 
   <script type="module">
-    const resume = document.getElementById('resume');
-    const open = document.getElementById('open');
-    const close = document.getElementById('close');
-    const save = document.getElementById('save');
-    const filename = document.getElementById('filename');
-    const json = document.getElementById('json');
+    // Cache DOM references once during module initialization.
+    const openButton = document.getElementById('open');
+    const closeButton = document.getElementById('close');
+    const filenameOutput = document.getElementById('filename');
+    const jsonInput = document.getElementById('json');
     const workoutPanel = document.getElementById('workout');
-    const toggleWorkout = document.getElementById('toggleWorkout');
-    const elapsed = document.getElementById('elapsed');
-    const notify = document.getElementById('notify');
-    const dumpEnvBtn = document.getElementById('dumpEnv');
-    const copyLogBtn = document.getElementById('copyLog');
-    const clearLogBtn = document.getElementById('clearLog');
-    const notificationResult = document.getElementById('notificationResult');
-    const debugLog = document.getElementById('debugLog');
-    const options = {
+    const toggleWorkoutButton = document.getElementById('toggleWorkout');
+    const elapsedOutput = document.getElementById('elapsed');
+    const notifyButton = document.getElementById('notify');
+    const snackbar = document.getElementById('snackbar');
+    const snackbarMessage = document.getElementById('snackbarMessage');
+    const snackbarDetailsToggle = document.getElementById('snackbarDetailsToggle');
+    const snackbarClose = document.getElementById('snackbarClose');
+    const snackbarDetails = document.getElementById('snackbarDetails');
+
+    const DB_NAME = 'json-file';
+    const DB_STORE = 'files';
+    const LAST_FILE_KEY = 'last';
+    const SNACKBAR_DURATION_MS = 6000;
+    const AUTO_SAVE_DELAY_MS = 500;
+    const PICKER_OPTIONS = {
       types: [{ accept: { 'application/json': ['.json'] } }]
     };
 
-    const logLines = [];
-    function serializeError(err) {
-      if (!err) return err;
-      if (err instanceof Error) {
-        return { name: err.name, message: err.message, stack: err.stack };
+    // Track runtime state for file handle, active workout, timers, and snackbar.
+    let database = null;
+    let currentFile = null;
+    let activeWorkout = null;
+    let elapsedTimer = null;
+    let autoSaveTimer = null;
+    let snackbarTimer = null;
+    let snackbarPinned = false;
+    let isDirty = false;
+
+    // Clear any pending snackbar auto-dismiss timer.
+    function clearSnackbarTimer() {
+      clearTimeout(snackbarTimer);
+      snackbarTimer = null;
+    }
+
+    // Reset snackbar UI fields, expansion toggle, and pin state.
+    function resetSnackbarView() {
+      snackbarPinned = false;
+      snackbarMessage.textContent = '';
+      snackbarDetails.textContent = '';
+      snackbarDetails.hidden = true;
+      snackbarDetailsToggle.hidden = true;
+      snackbarDetailsToggle.textContent = 'Details';
+      snackbarDetailsToggle.setAttribute('aria-expanded', 'false');
+    }
+
+    // Schedule auto-dismiss unless pinned or showing expanded details.
+    function scheduleSnackbarDismiss() {
+      clearSnackbarTimer();
+      if (snackbar.hidden || snackbarPinned || !snackbarDetails.hidden) return;
+      snackbarTimer = setTimeout(dismissSnackbar, SNACKBAR_DURATION_MS);
+    }
+
+    // Hide the snackbar and restore its default status ARIA attributes.
+    function dismissSnackbar() {
+      clearSnackbarTimer();
+      snackbar.hidden = true;
+      snackbar.setAttribute('role', 'status');
+      snackbar.setAttribute('aria-live', 'polite');
+      resetSnackbarView();
+    }
+
+    // Format error metadata for optional expandable details.
+    function formatErrorDetails(error) {
+      if (error instanceof Error) {
+        return error.stack || `${error.name}: ${error.message}`;
       }
-      return err;
+      if (typeof error === 'object' && error !== null) {
+        try {
+          return JSON.stringify(error, null, 2);
+        } catch {
+          return String(error);
+        }
+      }
+      return error ? String(error) : '';
     }
 
-    function log(event, data = undefined) {
-      const stamp = new Date().toISOString();
-      const payload = data === undefined
-        ? ''
-        : ' ' + JSON.stringify(data, (_, v) => serializeError(v));
-      const line = `[${stamp}] ${event}${payload}`;
-      logLines.push(line);
-      debugLog.textContent = logLines.join('\n');
-      debugLog.scrollTop = debugLog.scrollHeight;
-      console.log(line);
+    // Display a status or error message in the snackbar.
+    function showSnackbar(message, { variant = 'status', details = '' } = {}) {
+      const isError = variant === 'error';
+      clearSnackbarTimer();
+      resetSnackbarView();
+      snackbar.setAttribute('role', isError ? 'alert' : 'status');
+      snackbar.setAttribute('aria-live', isError ? 'assertive' : 'polite');
+      snackbarMessage.textContent = message;
+      snackbarDetails.textContent = details;
+      snackbarDetailsToggle.hidden = !isError || !details;
+      snackbar.hidden = false;
+      scheduleSnackbarDismiss();
     }
 
-    window.addEventListener('error', e => {
-      log('window.error', {
-        message: e.message,
-        filename: e.filename,
-        lineno: e.lineno,
-        colno: e.colno,
-        error: e.error
+    // Log errors to the console and display them in the snackbar.
+    function reportError(context, error) {
+      const detail = error instanceof Error ? error.message : String(error ?? 'Unknown error');
+      const message = context ? `${context}: ${detail}` : detail;
+      const detailsText = formatErrorDetails(error);
+      console.error(message, error);
+      showSnackbar(message, {
+        variant: 'error',
+        details: detailsText && detailsText !== detail ? detailsText : ''
       });
+    }
+
+    // Pin the snackbar on touch or hover so it remains visible.
+    function pinSnackbar() {
+      snackbarPinned = true;
+      clearSnackbarTimer();
+    }
+
+    snackbar.addEventListener('pointerdown', pinSnackbar);
+    snackbar.addEventListener('pointerenter', pinSnackbar);
+    snackbarClose.addEventListener('click', dismissSnackbar);
+
+    // Toggle expandable error details and keep the snackbar open while expanded.
+    snackbarDetailsToggle.addEventListener('click', () => {
+      const expanded = snackbarDetails.hidden;
+      snackbarDetails.hidden = !expanded;
+      snackbarDetailsToggle.textContent = expanded ? 'Hide' : 'Details';
+      snackbarDetailsToggle.setAttribute('aria-expanded', String(expanded));
+      if (expanded) {
+        pinSnackbar();
+      } else {
+        scheduleSnackbarDismiss();
+      }
     });
 
-    window.addEventListener('unhandledrejection', e => {
-      log('unhandledrejection', { reason: e.reason });
-    });
-
-    async function dumpEnv(label = 'env') {
-      let permQuery = null;
-      try {
-        const status = await navigator.permissions?.query({ name: 'notifications' });
-        permQuery = status ? { state: status.state } : null;
-      } catch (error) {
-        permQuery = { error };
-      }
-
-      const reg = await navigator.serviceWorker?.getRegistration().catch(error => ({ error }));
-      log(label, {
-        href: location.href,
-        origin: location.origin,
-        isSecureContext: window.isSecureContext,
-        userAgent: navigator.userAgent,
-        hasNotification: 'Notification' in window,
-        Notification_permission: window.Notification?.permission ?? null,
-        permissions_query_notifications: permQuery,
-        visibilityState: document.visibilityState,
-        hasFocus: document.hasFocus(),
-        userActivation: navigator.userActivation ? {
-          isActive: navigator.userActivation.isActive,
-          hasBeenActive: navigator.userActivation.hasBeenActive
-        } : null,
-        sw_controller: navigator.serviceWorker?.controller?.scriptURL ?? null,
-        sw_registration: reg && !reg.error ? {
-          scope: reg.scope,
-          installing: reg.installing?.state ?? null,
-          waiting: reg.waiting?.state ?? null,
-          active: reg.active?.state ?? null
-        } : reg
-      });
+    // Synchronize control availability with the active file state.
+    function updateControlStates() {
+      openButton.disabled = Boolean(currentFile);
+      closeButton.hidden = !currentFile;
+      filenameOutput.hidden = !currentFile;
+      workoutPanel.hidden = !currentFile;
+      jsonInput.disabled = !currentFile;
     }
 
-    dumpEnvBtn.onclick = () => dumpEnv('manual_dump');
-    copyLogBtn.onclick = async () => {
-      try {
-        await navigator.clipboard.writeText(logLines.join('\n'));
-        log('clipboard_copied', { lines: logLines.length });
-      } catch (error) {
-        log('clipboard_error', { error });
-      }
-    };
-    clearLogBtn.onclick = () => {
-      logLines.length = 0;
-      debugLog.textContent = '';
-    };
-
-    let file;
-    let workout;
-    let timer;
-
-    function report(message) {
-      notificationResult.textContent = message;
-      notificationResult.hidden = !message;
-      log('report', { message });
+    // Temporarily lock interactive controls during async file operations.
+    function setBusy(busy) {
+      openButton.disabled = busy || Boolean(currentFile);
+      closeButton.disabled = busy;
+      jsonInput.disabled = busy || !currentFile;
+      toggleWorkoutButton.disabled = busy;
     }
 
-    await dumpEnv('startup');
-
-    const workerReady = (async () => {
-      if (!('serviceWorker' in navigator)) {
-        log('sw_unsupported');
+    // Register the service worker once and retain a ready promise.
+    const workerRegistrationPromise = navigator.serviceWorker?.register('./sw.js')
+      .then(() => navigator.serviceWorker.ready)
+      .catch(error => {
+        reportError('Service worker registration failed', error);
         return null;
-      }
-      try {
-        log('sw_register_start', { script: './sw.js' });
-        const reg = await navigator.serviceWorker.register('./sw.js');
-        log('sw_registered', {
-          scope: reg.scope,
-          installing: reg.installing?.state ?? null,
-          waiting: reg.waiting?.state ?? null,
-          active: reg.active?.state ?? null
-        });
-        const readyReg = await navigator.serviceWorker.ready;
-        log('sw_ready', { scope: readyReg.scope, active: readyReg.active?.state ?? null });
-        return readyReg;
-      } catch (error) {
-        log('sw_register_error', { error });
-        report('Service worker: ' + error.message);
-        return null;
-      }
-    })();
-
-    if (window.Notification) {
-      workerReady.then(registration => {
-        notify.disabled = !registration;
-        log('notify_button_state', { disabled: notify.disabled });
       });
-      navigator.permissions?.query({ name: 'notifications' }).then(status => {
-        log('permissions_initial', { state: status.state });
-        status.onchange = () => {
-          log('permissions_onchange', { state: status.state });
-          if (status.state === 'granted') {
-            report('');
-            if (isActive()) updateWorkoutNotification();
-          }
-        };
-      }).catch(error => log('permissions_query_error', { error }));
-    } else {
-      log('notification_api_missing');
-      report('Deze browser ondersteunt geen systeemmeldingen op deze pagina.');
+
+    // Re-sync workout notifications when permission changes to granted.
+    if (workerRegistrationPromise && window.Notification) {
+      navigator.permissions?.query({ name: 'notifications' })
+        .then(status => {
+          status.onchange = () => {
+            if (status.state === 'granted' && isWorkoutActive()) {
+              syncWorkoutNotification();
+            }
+          };
+        })
+        .catch(() => {});
     }
 
-    async function askForNotifications(source = 'unknown') {
+    // Request notification permission only when still in the default state.
+    async function requestNotificationPermission() {
       if (!window.Notification) {
-        log('requestPermission_skip_no_api', { source });
+        reportError('Notifications', 'Not supported in this browser.');
         return false;
       }
-      const before = Notification.permission;
-      const t0 = performance.now();
-      log('requestPermission_start', {
-        source,
-        before,
-        visibilityState: document.visibilityState,
-        hasFocus: document.hasFocus(),
-        userActivation: navigator.userActivation ? {
-          isActive: navigator.userActivation.isActive,
-          hasBeenActive: navigator.userActivation.hasBeenActive
-        } : null
-      });
-
-      let result;
-      try {
-        result = before === 'default' ? await Notification.requestPermission() : before;
-      } catch (error) {
-        log('requestPermission_throw', {
-          source,
-          ms: Math.round(performance.now() - t0),
-          error
-        });
-        report('Request fout: ' + (error?.name || '') + ' ' + (error?.message || error));
+      if (Notification.permission === 'granted') return true;
+      if (Notification.permission === 'denied') {
+        reportError('Notifications', 'Permission denied in browser settings.');
         return false;
       }
 
-      const after = Notification.permission;
-      log('requestPermission_end', {
-        source,
-        ms: Math.round(performance.now() - t0),
-        before,
-        result,
-        after
-      });
-
-      if (result !== 'granted') {
-        report(`Toestemming: ${before} → ${result} (huidig: ${after})`);
+      const permission = await Notification.requestPermission();
+      if (permission !== 'granted') {
+        reportError('Notifications', `Permission ${permission}.`);
         return false;
       }
-      report('');
       return true;
     }
 
-    async function updateWorkoutNotification() {
+    // Ensure the workout notification matches the current active session state.
+    async function syncWorkoutNotification() {
       try {
-        const registration = await workerReady;
-        log('updateWorkoutNotification_check', {
-          hasRegistration: Boolean(registration),
-          permission: window.Notification?.permission ?? null,
-          active: isActive()
-        });
+        const registration = await workerRegistrationPromise;
         if (!registration || Notification.permission !== 'granted') return;
-        const current = await registration.getNotifications({ tag: 'workout' });
-        if (!isActive()) {
-          current.forEach(item => item.close());
-        } else if (!current.some(item => item.data?.start === workout.startTime)) {
-          await registration.showNotification('Workout actief', {
-            body: 'Ga naar workout',
+
+        const existing = await registration.getNotifications({ tag: 'workout' });
+        if (!isWorkoutActive()) {
+          existing.forEach(notification => notification.close());
+          return;
+        }
+
+        const alreadyShown = existing.some(
+          notification => notification.data?.start === activeWorkout.startTime
+        );
+        if (!alreadyShown) {
+          await registration.showNotification('Workout active', {
+            body: 'Open workout',
             tag: 'workout',
             requireInteraction: true,
-            data: { url: location.href, start: workout.startTime }
+            data: { url: location.href, start: activeWorkout.startTime }
           });
-          log('workout_notification_shown', { start: workout.startTime });
         }
       } catch (error) {
-        log('updateWorkoutNotification_error', { error });
-        report('Workoutmelding: ' + error.message);
+        reportError('Workout notification failed', error);
       }
     }
 
-    notify.onclick = async () => {
-      log('notify_click_start');
+    // Allow triggering a test notification at any time.
+    notifyButton.onclick = async () => {
       try {
-        const ok = await askForNotifications('notify.onclick');
-        if (!ok) return;
-        const registration = await workerReady;
-        log('showNotification_start', { tag: 'workout-test', hasReg: Boolean(registration) });
-        await registration.showNotification('Testmelding', {
-          tag: 'workout-test', renotify: true, data: { url: location.href }
+        if (!await requestNotificationPermission()) return;
+        const registration = await workerRegistrationPromise;
+        if (!registration) return;
+
+        await registration.showNotification('Test notification', {
+          tag: 'workout-test',
+          renotify: true,
+          data: { url: location.href }
         });
-        const tests = await registration.getNotifications({ tag: 'workout-test' });
-        log('showNotification_done', { count: tests.length });
-        report(tests.length ? 'Testmelding geregistreerd.' : 'Geen testmelding geregistreerd.');
+        showSnackbar('Test notification sent.');
       } catch (error) {
-        log('notify_click_error', { error });
-        report('Testmelding: ' + error.message);
+        reportError('Test notification failed', error);
       }
     };
 
-    const db = await new Promise((resolve, reject) => {
-      const request = indexedDB.open('json-file', 1);
-      request.onupgradeneeded = () => request.result.createObjectStore('files');
-      request.onsuccess = () => resolve(request.result);
-      request.onerror = () => reject(request.error);
-    });
-
-    function lastFile(value) {
+    // Open IndexedDB storage for persisting the last opened file handle.
+    function openDatabase() {
       return new Promise((resolve, reject) => {
-        const tx = db.transaction('files', value === undefined ? 'readonly' : 'readwrite');
-        const store = tx.objectStore('files');
-        let request;
-        if (value === undefined) request = store.get('last');
-        else if (value === null) request = store.delete('last');
-        else request = store.put(value, 'last');
-        tx.oncomplete = () => resolve(request.result);
+        const request = indexedDB.open(DB_NAME, 1);
+        request.onupgradeneeded = () => request.result.createObjectStore(DB_STORE);
+        request.onsuccess = () => resolve(request.result);
+        request.onerror = () => reject(request.error);
+      });
+    }
+
+    // Read the last persisted file handle if storage is available.
+    function readLastFileHandle() {
+      if (!database) return Promise.resolve(null);
+      return new Promise((resolve, reject) => {
+        const tx = database.transaction(DB_STORE, 'readonly');
+        const request = tx.objectStore(DB_STORE).get(LAST_FILE_KEY);
+        tx.oncomplete = () => resolve(request.result ?? null);
         tx.onabort = () => reject(tx.error);
       });
     }
 
-    const stored = await lastFile();
-    const previous = stored?.handle ?? stored;
-    if (stored?.handle) await lastFile(previous);
-
-    async function setFile(handle) {
-      await lastFile(handle);
-      file = handle;
-      filename.textContent = file?.name ?? '';
-      filename.hidden = close.hidden = !file;
-      if (!file) json.value = '';
-      refreshWorkout();
-      updateWorkoutNotification();
+    // Save the active file handle to IndexedDB.
+    function writeLastFileHandle(handle) {
+      if (!database) return Promise.resolve();
+      return new Promise((resolve, reject) => {
+        const tx = database.transaction(DB_STORE, 'readwrite');
+        tx.objectStore(DB_STORE).put(handle, LAST_FILE_KEY);
+        tx.oncomplete = () => resolve();
+        tx.onabort = () => reject(tx.error);
+      });
     }
 
-    function isActive() {
-      return workout?.endTime === null;
+    // Remove the persisted file handle from IndexedDB.
+    function clearLastFileHandle() {
+      if (!database) return Promise.resolve();
+      return new Promise((resolve, reject) => {
+        const tx = database.transaction(DB_STORE, 'readwrite');
+        tx.objectStore(DB_STORE).delete(LAST_FILE_KEY);
+        tx.oncomplete = () => resolve();
+        tx.onabort = () => reject(tx.error);
+      });
     }
 
+    // Determine whether the latest workout entry is still open.
+    function isWorkoutActive() {
+      return activeWorkout?.endTime === null;
+    }
+
+    // Format duration in milliseconds as HH:MM:SS.
+    function formatDuration(durationMs) {
+      const totalSeconds = Math.max(0, Math.floor(durationMs / 1000));
+      return [
+        Math.floor(totalSeconds / 3600),
+        Math.floor(totalSeconds / 60) % 60,
+        totalSeconds % 60
+      ].map(unit => String(unit).padStart(2, '0')).join(':');
+    }
+
+    // Render elapsed workout duration to the output element.
     function renderElapsed() {
-      const ms = workout
-        ? (isActive() ? Date.now() : Date.parse(workout.endTime)) - Date.parse(workout.startTime)
+      const endMs = isWorkoutActive() ? Date.now() : Date.parse(activeWorkout?.endTime ?? '');
+      const startMs = Date.parse(activeWorkout?.startTime ?? '');
+      const durationMs = activeWorkout && Number.isFinite(startMs) && Number.isFinite(endMs)
+        ? endMs - startMs
         : 0;
-      const seconds = Math.max(0, Math.floor(ms / 1000));
-      elapsed.value = [
-        Math.floor(seconds / 3600),
-        Math.floor(seconds / 60) % 60,
-        seconds % 60
-      ].map(value => String(value).padStart(2, '0')).join(':');
+      elapsedOutput.value = formatDuration(durationMs);
     }
 
-    function refreshWorkout() {
-      workout = null;
-      if (file) {
+    // Parse workout state from the editor and manage the elapsed timer.
+    function refreshWorkoutState() {
+      activeWorkout = null;
+
+      if (currentFile) {
         try {
-          const list = JSON.parse(json.value)?.workouts;
-          const last = Array.isArray(list) ? list.at(-1) : null;
-          if (last && Number.isFinite(Date.parse(last.startTime)) &&
-              (last.endTime === null || Number.isFinite(Date.parse(last.endTime)))) {
-            workout = last;
+          const workouts = JSON.parse(jsonInput.value)?.workouts;
+          const lastEntry = Array.isArray(workouts) ? workouts.at(-1) : null;
+          if (
+            lastEntry &&
+            Number.isFinite(Date.parse(lastEntry.startTime)) &&
+            (lastEntry.endTime === null || Number.isFinite(Date.parse(lastEntry.endTime)))
+          ) {
+            activeWorkout = lastEntry;
           }
-        } catch {}
+        } catch {
+          // Ignore malformed JSON while editing.
+        }
       }
 
-      workoutPanel.hidden = !file;
-      toggleWorkout.textContent = isActive() ? 'Stop' : 'Start';
-      clearInterval(timer);
+      toggleWorkoutButton.textContent = isWorkoutActive() ? 'Stop' : 'Start';
+      clearInterval(elapsedTimer);
       renderElapsed();
-      if (isActive()) timer = setInterval(renderElapsed, 1000);
+      if (isWorkoutActive()) {
+        elapsedTimer = setInterval(renderElapsed, 1000);
+      }
     }
 
-    async function writeFile(handle, content) {
+    // Verify or request readwrite permission without coupling to UI errors.
+    async function ensureWritePermission(handle) {
+      const options = { mode: 'readwrite' };
+      if (await handle.queryPermission(options) === 'granted') return true;
+      return await handle.requestPermission(options) === 'granted';
+    }
+
+    // Write full text content to the file handle.
+    async function writeFileContent(handle, content) {
       const writer = await handle.createWritable();
       await writer.write(content);
       await writer.close();
     }
 
-    async function load(handle) {
-      json.value = await (await handle.getFile()).text();
-      await setFile(handle);
-    }
-
-    open.onclick = async () => {
-      const [handle] = await window.showOpenFilePicker(options);
-      await load(handle);
-    };
-
-    close.onclick = () => setFile(null);
-
-    save.onclick = async () => {
-      const handle = file || await window.showSaveFilePicker({
-        ...options,
-        suggestedName: 'data.json'
-      });
-      if (await handle.requestPermission({ mode: 'readwrite' }) !== 'granted') return;
-      const content = json.value;
-      await writeFile(handle, content);
-      await setFile(handle);
-    };
-
-    toggleWorkout.onclick = async () => {
-      const handle = file;
-      if (!handle) return;
-
-      const now = new Date();
-      const stopping = isActive();
-      open.disabled = close.disabled = save.disabled = json.disabled = toggleWorkout.disabled = true;
+    // Persist pending editor changes when marked dirty.
+    async function saveCurrentFile() {
+      if (!currentFile || !isDirty) return true;
+      clearTimeout(autoSaveTimer);
 
       try {
-        const data = json.value.trim() ? JSON.parse(json.value) : {};
-        if (!data || typeof data !== 'object' || Array.isArray(data)) {
-          throw new Error('Gebruik een JSON-object voor workouts.');
+        if (!await ensureWritePermission(currentFile)) {
+          reportError('Save failed', 'Write permission was not granted.');
+          return false;
         }
-        if (data.workouts === undefined) data.workouts = [];
-        if (!Array.isArray(data.workouts)) throw new Error('workouts moet een lijst zijn.');
-
-        if (stopping) {
-          const entry = data.workouts.at(-1);
-          if (entry?.startTime !== workout.startTime || entry.endTime !== null) {
-            throw new Error('De actieve workout ontbreekt in de JSON-inhoud.');
-          }
-          entry.endTime = now.toISOString();
-          entry.durationMs = Math.max(0, now.getTime() - Date.parse(entry.startTime));
-        } else {
-          if (data.workouts.at(-1)?.endTime === null) {
-            throw new Error('Sla de JSON-inhoud eerst op.');
-          }
-          data.workouts.push({ startTime: now.toISOString(), endTime: null });
-        }
-
-        const access = { mode: 'readwrite' };
-        if (await handle.queryPermission(access) !== 'granted' &&
-            await handle.requestPermission(access) !== 'granted') return;
-
-        if (!stopping && window.Notification?.permission === 'default') {
-          await askForNotifications('toggleWorkout.onclick').catch(error => log('toggle_notify_error', { error }));
-        }
-
-        const content = JSON.stringify(data, null, 2);
-        await writeFile(handle, content);
-        json.value = content;
-        await setFile(handle);
+        await writeFileContent(currentFile, jsonInput.value);
+        isDirty = false;
+        return true;
       } catch (error) {
-        log('toggleWorkout_error', { error });
-        alert(error.message);
+        reportError('Auto-save failed', error);
+        return false;
+      }
+    }
+
+    // Apply active file state to the UI without performing storage I/O.
+    function applyFileState(handle) {
+      currentFile = handle;
+      isDirty = false;
+      clearTimeout(autoSaveTimer);
+      filenameOutput.textContent = handle?.name ?? '';
+      if (!handle) jsonInput.value = '';
+      updateControlStates();
+      refreshWorkoutState();
+    }
+
+    // Persist the file handle, update UI state, and sync notifications.
+    async function setCurrentFile(handle) {
+      try {
+        if (handle) await writeLastFileHandle(handle);
+        else await clearLastFileHandle();
+      } catch (error) {
+        reportError('Storage update failed', error);
+      }
+      applyFileState(handle);
+      await syncWorkoutNotification();
+    }
+
+    // Load text from a file handle and activate it.
+    async function loadFileHandle(handle) {
+      jsonInput.value = await (await handle.getFile()).text();
+      await setCurrentFile(handle);
+    }
+
+    // Parse and mutate workout JSON for a start or stop transition.
+    function applyWorkoutToggle(rawJson, stopping, now) {
+      const data = rawJson.trim() ? JSON.parse(rawJson) : {};
+      if (!data || typeof data !== 'object' || Array.isArray(data)) {
+        throw new Error('Workouts require a JSON object.');
+      }
+      if (data.workouts === undefined) data.workouts = [];
+      if (!Array.isArray(data.workouts)) {
+        throw new Error('workouts must be an array.');
+      }
+
+      if (stopping) {
+        const entry = data.workouts.at(-1);
+        if (entry?.startTime !== activeWorkout?.startTime || entry.endTime !== null) {
+          throw new Error('The active workout is missing from the JSON content.');
+        }
+        entry.endTime = now.toISOString();
+        entry.durationMs = Math.max(0, now.getTime() - Date.parse(entry.startTime));
+        return {
+          formatted: JSON.stringify(data, null, 2),
+          message: `Workout stopped (${formatDuration(entry.durationMs)}).`
+        };
+      }
+
+      if (data.workouts.at(-1)?.endTime === null) {
+        throw new Error('An active workout already exists in the JSON content.');
+      }
+      data.workouts.push({ startTime: now.toISOString(), endTime: null });
+      return {
+        formatted: JSON.stringify(data, null, 2),
+        message: 'Workout started.'
+      };
+    }
+
+    // Debounce auto-save on manual edits and keep workout state in sync.
+    jsonInput.addEventListener('input', () => {
+      if (!currentFile) return;
+      isDirty = true;
+      refreshWorkoutState();
+      clearTimeout(autoSaveTimer);
+      autoSaveTimer = setTimeout(saveCurrentFile, AUTO_SAVE_DELAY_MS);
+    });
+
+    // Open a JSON file when no file is currently active.
+    openButton.onclick = async () => {
+      if (currentFile) return;
+      setBusy(true);
+      try {
+        const [handle] = await window.showOpenFilePicker(PICKER_OPTIONS);
+        await loadFileHandle(handle);
+        showSnackbar(`Opened ${handle.name}.`);
+      } catch (error) {
+        if (error?.name !== 'AbortError') {
+          reportError('Open failed', error);
+        }
       } finally {
-        open.disabled = close.disabled = save.disabled = json.disabled = toggleWorkout.disabled = false;
+        setBusy(false);
       }
     };
 
+    // Flush pending edits before closing the active file.
+    closeButton.onclick = async () => {
+      if (!currentFile) return;
+      const closedName = currentFile.name;
+      setBusy(true);
+      try {
+        if (!await saveCurrentFile()) return;
+        await setCurrentFile(null);
+        showSnackbar(`Closed ${closedName}.`);
+      } finally {
+        setBusy(false);
+      }
+    };
+
+    // Start or stop the latest workout entry and persist immediately.
+    toggleWorkoutButton.onclick = async () => {
+      const handle = currentFile;
+      if (!handle) return;
+
+      const stopping = isWorkoutActive();
+      setBusy(true);
+
+      try {
+        const { formatted, message } = applyWorkoutToggle(jsonInput.value, stopping, new Date());
+
+        if (!await ensureWritePermission(handle)) {
+          reportError('Save failed', 'Write permission was not granted.');
+          return;
+        }
+
+        if (!stopping && navigator.userActivation?.isActive) {
+          await requestNotificationPermission().catch(error => reportError('Notifications', error));
+        }
+
+        await writeFileContent(handle, formatted);
+        jsonInput.value = formatted;
+        await setCurrentFile(handle);
+        showSnackbar(message);
+      } catch (error) {
+        reportError('Workout toggle failed', error);
+      } finally {
+        setBusy(false);
+      }
+    };
+
+    // Save when backgrounding the tab; refresh notifications when returning.
     document.addEventListener('visibilitychange', () => {
-      log('visibilitychange', {
-        visibilityState: document.visibilityState,
-        permission: window.Notification?.permission ?? null
-      });
-      if (!document.hidden && isActive()) updateWorkoutNotification();
+      if (document.hidden) {
+        void saveCurrentFile();
+      } else if (isWorkoutActive()) {
+        void syncWorkoutNotification();
+      }
     });
 
+    // Initialize IndexedDB and silently reopen the previous file if permitted.
     try {
-      if (previous) {
-        if (await previous.queryPermission({ mode: 'read' }) === 'granted') {
-          await load(previous);
-        } else {
-          document.getElementById('question').textContent =
-            '‘' + previous.name + '’ opnieuw openen?';
-
-          resume.onclose = () => {
-            if (resume.returnValue !== 'open') return setFile(null);
-          };
-
-          document.getElementById('resumeOpen').onclick = async () => {
-            resume.close('open');
-            if (await previous.requestPermission({ mode: 'read' }) === 'granted') {
-              await load(previous);
-            } else {
-              await setFile(null);
-            }
-          };
-
-          resume.showModal();
-        }
+      database = await openDatabase();
+      const stored = await readLastFileHandle();
+      const previousHandle = stored?.handle ?? stored;
+      if (previousHandle && await previousHandle.queryPermission({ mode: 'read' }) === 'granted') {
+        await loadFileHandle(previousHandle);
       }
+    } catch (error) {
+      reportError('Restore failed', error);
     } finally {
-      open.disabled = save.disabled = json.disabled = false;
+      updateControlStates();
     }
   </script>
 </body>
