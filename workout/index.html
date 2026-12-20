@@ -156,6 +156,7 @@
   <aside id="snackbar" role="status" aria-live="polite" hidden>
     <p id="snackbarMessage"></p>
     <div>
+      <button id="snackbarAction" type="button" hidden></button>
       <button id="snackbarDetailsToggle" type="button" aria-expanded="false" hidden>Details</button>
       <button id="snackbarClose" type="button" aria-label="Dismiss notification">&times;</button>
     </div>
@@ -174,6 +175,7 @@
     const notifyButton = document.getElementById('notify');
     const snackbar = document.getElementById('snackbar');
     const snackbarMessage = document.getElementById('snackbarMessage');
+    const snackbarAction = document.getElementById('snackbarAction');
     const snackbarDetailsToggle = document.getElementById('snackbarDetailsToggle');
     const snackbarClose = document.getElementById('snackbarClose');
     const snackbarDetails = document.getElementById('snackbarDetails');
@@ -187,14 +189,16 @@
       types: [{ accept: { 'application/json': ['.json'] } }]
     };
 
-    // Track runtime state for file handle, active workout, timers, and snackbar.
+    // Track runtime state for file handles, active workout, timers, and snackbar.
     let database = null;
     let currentFile = null;
+    let pendingFile = null;
     let activeWorkout = null;
     let elapsedTimer = null;
     let autoSaveTimer = null;
     let snackbarTimer = null;
     let snackbarPinned = false;
+    let snackbarActionHandler = null;
     let isDirty = false;
 
     // Clear any pending snackbar auto-dismiss timer.
@@ -203,10 +207,13 @@
       snackbarTimer = null;
     }
 
-    // Reset snackbar UI fields, expansion toggle, and pin state.
+    // Reset snackbar UI fields, action callback, expansion toggle, and pin state.
     function resetSnackbarView() {
       snackbarPinned = false;
+      snackbarActionHandler = null;
       snackbarMessage.textContent = '';
+      snackbarAction.textContent = '';
+      snackbarAction.hidden = true;
       snackbarDetails.textContent = '';
       snackbarDetails.hidden = true;
       snackbarDetailsToggle.hidden = true;
@@ -245,16 +252,22 @@
       return error ? String(error) : '';
     }
 
-    // Display a status or error message in the snackbar.
-    function showSnackbar(message, { variant = 'status', details = '' } = {}) {
+    // Display a status or error message with an optional action in the snackbar.
+    function showSnackbar(message, { variant = 'status', details = '', actionLabel = '', onAction = null, persistent = false } = {}) {
       const isError = variant === 'error';
       clearSnackbarTimer();
       resetSnackbarView();
       snackbar.setAttribute('role', isError ? 'alert' : 'status');
       snackbar.setAttribute('aria-live', isError ? 'assertive' : 'polite');
       snackbarMessage.textContent = message;
+      if (actionLabel && typeof onAction === 'function') {
+        snackbarAction.textContent = actionLabel;
+        snackbarAction.hidden = false;
+        snackbarActionHandler = onAction;
+      }
       snackbarDetails.textContent = details;
       snackbarDetailsToggle.hidden = !isError || !details;
+      snackbarPinned = persistent;
       snackbar.hidden = false;
       scheduleSnackbarDismiss();
     }
@@ -281,6 +294,13 @@
     snackbar.addEventListener('pointerenter', pinSnackbar);
     snackbarClose.addEventListener('click', dismissSnackbar);
 
+    // Invoke the active snackbar action and close the snackbar.
+    snackbarAction.addEventListener('click', () => {
+      const handler = snackbarActionHandler;
+      dismissSnackbar();
+      void handler?.();
+    });
+
     // Toggle expandable error details and keep the snackbar open while expanded.
     snackbarDetailsToggle.addEventListener('click', () => {
       const expanded = snackbarDetails.hidden;
@@ -294,20 +314,23 @@
       }
     });
 
-    // Synchronize control availability with the active file state.
+    // Synchronize control visibility and disabled state with the active file state.
     function updateControlStates() {
-      openButton.disabled = Boolean(currentFile);
-      closeButton.hidden = !currentFile;
-      filenameOutput.hidden = !currentFile;
-      workoutPanel.hidden = !currentFile;
-      jsonInput.disabled = !currentFile;
+      const hasCurrent = Boolean(currentFile);
+      openButton.disabled = hasCurrent;
+      closeButton.hidden = !hasCurrent;
+      filenameOutput.hidden = !hasCurrent;
+      workoutPanel.hidden = !hasCurrent;
+      jsonInput.disabled = !hasCurrent;
     }
 
     // Temporarily lock interactive controls during async file operations.
     function setBusy(busy) {
-      openButton.disabled = busy || Boolean(currentFile);
+      const hasCurrent = Boolean(currentFile);
+      openButton.disabled = busy || hasCurrent;
+      snackbarAction.disabled = busy;
       closeButton.disabled = busy;
-      jsonInput.disabled = busy || !currentFile;
+      jsonInput.disabled = busy || !hasCurrent;
       toggleWorkoutButton.disabled = busy;
     }
 
@@ -530,6 +553,7 @@
     // Apply active file state to the UI without performing storage I/O.
     function applyFileState(handle) {
       currentFile = handle;
+      if (handle) pendingFile = null;
       isDirty = false;
       clearTimeout(autoSaveTimer);
       filenameOutput.textContent = handle?.name ?? '';
@@ -554,6 +578,46 @@
     async function loadFileHandle(handle) {
       jsonInput.value = await (await handle.getFile()).text();
       await setCurrentFile(handle);
+    }
+
+    // Request read permission for the stored file handle after user confirmation.
+    async function reopenPendingFile() {
+      const handle = pendingFile;
+      if (!handle || currentFile) return;
+      setBusy(true);
+      try {
+        const permission = await handle.requestPermission({ mode: 'read' });
+        if (permission === 'denied') {
+          pendingFile = null;
+          await clearLastFileHandle();
+          reportError('Reopen failed', 'Read permission was denied.');
+          return;
+        }
+        if (permission !== 'granted') {
+          promptReopenFile(handle);
+          return;
+        }
+
+        await loadFileHandle(handle);
+        showSnackbar(`Opened ${handle.name}.`);
+      } catch (error) {
+        pendingFile = null;
+        await clearLastFileHandle().catch(() => {});
+        reportError('Reopen failed', error);
+      } finally {
+        snackbarAction.disabled = false;
+        setBusy(false);
+      }
+    }
+
+    // Offer a pinned snackbar action to reopen the previous file.
+    function promptReopenFile(handle) {
+      pendingFile = handle;
+      showSnackbar(`Reopen ${handle.name}?`, {
+        actionLabel: 'Reopen',
+        onAction: reopenPendingFile,
+        persistent: true
+      });
     }
 
     // Parse and mutate workout JSON for a start or stop transition.
@@ -602,6 +666,8 @@
     // Open a JSON file when no file is currently active.
     openButton.onclick = async () => {
       if (currentFile) return;
+      pendingFile = null;
+      dismissSnackbar();
       setBusy(true);
       try {
         const [handle] = await window.showOpenFilePicker(PICKER_OPTIONS);
@@ -670,13 +736,21 @@
       }
     });
 
-    // Initialize IndexedDB and silently reopen the previous file if permitted.
+    // Restore the last file silently if granted, or offer Reopen in the snackbar.
     try {
       database = await openDatabase();
       const stored = await readLastFileHandle();
       const previousHandle = stored?.handle ?? stored;
-      if (previousHandle && await previousHandle.queryPermission({ mode: 'read' }) === 'granted') {
-        await loadFileHandle(previousHandle);
+
+      if (previousHandle) {
+        const permission = await previousHandle.queryPermission({ mode: 'read' });
+        if (permission === 'granted') {
+          await loadFileHandle(previousHandle);
+        } else if (permission === 'prompt') {
+          promptReopenFile(previousHandle);
+        } else {
+          await clearLastFileHandle();
+        }
       }
     } catch (error) {
       reportError('Restore failed', error);
