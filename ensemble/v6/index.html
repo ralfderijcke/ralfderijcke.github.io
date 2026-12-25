@@ -5,8 +5,8 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Ensemble</title>
     <link rel="manifest" href="./manifest.webmanifest"  />
-    <script type="module" crossorigin src="./assets/index-324d201d.js"></script>
-    <link rel="stylesheet" crossorigin href="./assets/index-28f20b3b.css">
+    <script type="module" crossorigin src="./assets/index-6f372bde.js"></script>
+    <link rel="stylesheet" crossorigin href="./assets/index-e415b67c.css">
   </head>
   <body>
     <main class="app">
@@ -1685,6 +1685,9 @@
       class="message-announcement"
       role="status"
     ></span>
+    <p id="general-bank-loading" class="loading-notice" role="status" hidden>
+      Loading GeneralUser GS…
+    </p>
     <aside
       id="message-attention"
       class="message-attention"
@@ -1718,6 +1721,9 @@
         aria-expanded="false"
       >
         Details
+      </button>
+      <button type="button" id="general-bank-retry" hidden>
+        Try GeneralUser GS again
       </button>
       <div id="message-details" hidden>
         <div id="transport-error" hidden><p id="message-detail"></p></div>
