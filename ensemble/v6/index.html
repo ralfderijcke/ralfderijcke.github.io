@@ -5,8 +5,8 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Ensemble</title>
     <link rel="manifest" href="./manifest.webmanifest"  />
-    <script type="module" crossorigin src="./assets/index-6578235a.js"></script>
-    <link rel="stylesheet" crossorigin href="./assets/index-e415b67c.css">
+    <script type="module" crossorigin src="./assets/index-2dfcdb05.js"></script>
+    <link rel="stylesheet" crossorigin href="./assets/index-7cd44d10.css">
   </head>
   <body>
     <main class="app">
@@ -107,14 +107,16 @@
                 </button>
               </div>
               <p id="ui-size-status" role="status"></p>
-              <button type="button" id="work-restart">Restart</button>
-              <button type="button" id="work-new">New</button>
-              <button type="button" id="work-reset">Reset</button>
+              <button type="button" id="composition-restart">Restart</button>
+              <button type="button" id="composition-new">New</button>
+              <button type="button" id="composition-reset">Reset</button>
               <button type="button" id="to-start" disabled>To start</button>
               <button type="button" id="to-end" disabled>To end</button>
-              <button type="button" id="work-open">Open</button>
-              <button type="button" id="work-save">Save locally</button>
-              <button type="button" id="work-save-as">Save as file</button>
+              <button type="button" id="composition-open">Open</button>
+              <button type="button" id="composition-save">Save locally</button>
+              <button type="button" id="composition-save-as">
+                Save as file
+              </button>
               <button type="button" id="presets-open">Presets</button>
               <button type="button" id="transpose-open">Transpose</button>
               <button
@@ -125,30 +127,34 @@
                 Recompose bars
               </button>
               <p id="recompose-reason" hidden></p>
-              <p id="work-state" role="status"></p>
-              <p id="work-status" role="status"></p>
+              <p id="composition-state" role="status"></p>
+              <p id="composition-status" role="status"></p>
               <button type="button" id="pause" hidden>Pause</button>
               <button type="button" id="stop" hidden>Stop</button>
             </div>
           </div>
           <dialog
             class="instrument-dialog"
-            id="work-dialog"
-            aria-labelledby="work-title"
+            id="composition-dialog"
+            aria-labelledby="composition-title"
           >
-            <h2 class="dialog-title" id="work-title">Open work</h2>
+            <h2 class="dialog-title" id="composition-title">
+              Open composition
+            </h2>
             <div class="field">
-              <label for="work-list">Local works</label>
-              <select id="work-list"></select>
+              <label for="composition-list">Local compositions</label>
+              <select id="composition-list"></select>
             </div>
-            <p id="work-dialog-status" role="status"></p>
-            <button type="button" id="work-open-file">Open file</button>
+            <p id="composition-dialog-status" role="status"></p>
+            <button type="button" id="composition-open-file">Open file</button>
             <div class="part-footer">
-              <button type="button" id="work-cancel">Cancel</button>
-              <button type="button" id="work-open-local">Open local</button>
+              <button type="button" id="composition-cancel">Cancel</button>
+              <button type="button" id="composition-open-local">
+                Open local
+              </button>
             </div>
             <input
-              id="work-file"
+              id="composition-file"
               type="file"
               accept=".ensemble,application/json"
               hidden
@@ -159,7 +165,7 @@
             id="issues-dialog"
             aria-labelledby="issues-title"
           >
-            <h2 class="dialog-title" id="issues-title">Work opened</h2>
+            <h2 class="dialog-title" id="issues-title">Composition opened</h2>
             <ul
               id="issues-list"
               tabindex="0"
@@ -433,7 +439,7 @@
             ><button type="button" id="tool-zoom-out">Zoom −</button
             ><button type="button" id="tool-pan-left">Pan left</button
             ><button type="button" id="tool-pan-right">Pan right</button>
-            <button type="button" id="tool-fit">Fit work</button>
+            <button type="button" id="tool-fit">Fit composition</button>
             <button type="button" id="tool-return">Return to playhead</button>
           </div>
           <div
@@ -780,7 +786,9 @@
                 <option value="off">Off (default)</option>
                 <option value="on">On</option>
               </select>
-              <span id="non-tonal-note" hidden>A change starts a new work</span>
+              <span id="non-tonal-note" hidden
+                >A change starts a new composition</span
+              >
             </div>
             <div class="field">
               <label for="tonic">Tonic</label>
@@ -1033,17 +1041,14 @@
               <span id="texture-preference-status" hidden></span>
             </div>
             <div class="field">
-              <label for="work-form">Work Form</label>
+              <label for="form">Form</label>
               <div class="choice-row">
-                <select
-                  id="work-form"
-                  aria-describedby="work-form-status"
-                ></select
+                <select id="form" aria-describedby="form-status"></select
                 ><button
                   class="seed-dot"
                   type="button"
-                  id="work-form-seed"
-                  aria-label="Work form"
+                  id="form-seed"
+                  aria-label="Form"
                 >
                   <svg
                     viewBox="0 0 24 24"
@@ -1057,7 +1062,7 @@
                   </svg>
                 </button>
               </div>
-              <span id="work-form-status" hidden></span>
+              <span id="form-status" hidden></span>
             </div>
             <div class="field">
               <label for="study">Study</label>
@@ -1649,7 +1654,9 @@
             <button type="button" id="range-open-playback">
               Open Range / Loop
             </button>
-            <p id="playback-source-status" role="status">No selected work</p>
+            <p id="playback-source-status" role="status">
+              No selected composition
+            </p>
           </div>
           <div
             class="section-body"
