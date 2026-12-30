@@ -54,6 +54,7 @@ async function openPage(event) {
   try {
     const page = await download(entry);
     event.waitUntil(saveVersion(page.clone()).catch(reportUnsaved));
+    event.waitUntil(updateBanks().catch(reportUnsaved));
     return page;
   } catch {
     return savedResponse(entry);
@@ -88,11 +89,11 @@ async function sha256(bytes) {
     .join('');
 }
 
-// A bank keeps its digest in its saved address, and the older version goes away.
-async function saveBank(url, digest, bytes) {
+// The saved address of a bank ends with the digest of its bytes. The older version goes away.
+async function saveBank(url, bytes) {
   const cache = await caches.open(cacheName);
   const older = await cache.keys(url, { ignoreSearch: true });
-  const address = `${url}?${digest}`;
+  const address = `${url}?${await sha256(bytes)}`;
   await cache.put(address, new Response(bytes));
   await Promise.all(
     older
@@ -101,24 +102,42 @@ async function saveBank(url, digest, bytes) {
   );
 }
 
-// Each publication gives a bank a new date, also when its bytes are the same. The banks are
-// large, so only another digest downloads one again.
+// A saved bank starts at once, without a question to the server.
 async function openBank({ url }) {
-  const list = await openResource(bankDigests);
-  const lines = list.ok ? (await list.text()).split('\n') : [];
-  const digest = lines
-    .map((line) => line.split(/\s+/))
-    .find(([, name]) => new URL(name, scope).href === url)?.[0];
-  const saved = await savedResponse(digest ? `${url}?${digest}` : url, !digest);
+  const saved = await savedResponse(url, true);
   if (saved.ok) return saved;
   try {
     const bytes = await (await download(url)).arrayBuffer();
-    // Shortly after a publication, the server can still give the older bank.
-    if ((await sha256(bytes)) === digest)
-      await saveBank(url, digest, bytes).catch(reportUnsaved);
+    await saveBank(url, bytes).catch(reportUnsaved);
     return new Response(bytes);
   } catch {
-    return savedResponse(url, true);
+    return saved;
+  }
+}
+
+// Each publication gives a bank a new date, also when its bytes are the same. The banks are
+// large, so only another digest downloads one again. The app uses it from the next start.
+async function updateBanks() {
+  const saved = await (await caches.open(cacheName)).keys();
+  const banks = saved.filter(({ url }) =>
+    new URL(url).pathname.endsWith('.sf2'),
+  );
+  if (!banks.length) return;
+  const list = await (await download(bankDigests)).text();
+  const digests = new Map(
+    list
+      .trim()
+      .split('\n')
+      .map((line) => {
+        const [digest, name] = line.split(/\s+/);
+        return [new URL(name, scope).href, digest];
+      }),
+  );
+  for (const { url: address } of banks) {
+    const [url] = address.split('?');
+    const digest = digests.get(url);
+    if (digest && address !== `${url}?${digest}`)
+      await saveBank(url, await (await download(url)).arrayBuffer());
   }
 }
 
