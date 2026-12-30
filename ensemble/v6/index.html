@@ -5,1737 +5,215 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Ensemble</title>
     <link rel="manifest" href="./manifest.webmanifest"  />
-    <script type="module" crossorigin src="./assets/index-2dfcdb05.js"></script>
-    <link rel="stylesheet" crossorigin href="./assets/index-7cd44d10.css">
+    <script type="module" crossorigin src="./assets/index-7cfe4288.js"></script>
+    <link rel="stylesheet" crossorigin href="./assets/index-cc1f86d0.css">
   </head>
   <body>
-    <main class="app">
-      <div class="transport" aria-label="Transport">
-        <div class="transport-main">
-          <div class="actions">
-            <button
-              id="play"
-              class="icon-button transport-play"
-              type="button"
-              aria-label="Play"
-              title="Play"
-              disabled
-            >
-              <svg
-                class="play-icon"
-                aria-hidden="true"
-                viewBox="0 0 24 24"
-                fill="currentColor"
-              >
-                <path d="M5 3v18l15-9z" /></svg
-              ><svg
-                class="stop-icon"
-                aria-hidden="true"
-                viewBox="0 0 24 24"
-                fill="currentColor"
-              >
-                <rect x="4" y="4" width="16" height="16" rx="1" />
-              </svg>
-            </button>
-          </div>
-          <label class="tempo-field" for="tempo"
-            ><select
-              id="tempo"
-              aria-label="Composition reference tempo in BPM"
-            ></select
-            ><span>BPM</span></label
-          >
-          <div class="workspace-menu-anchor">
-            <button
-              type="button"
-              class="icon-button ghost"
-              id="workspace-menu-open"
-              aria-label="Menu"
-              title="Menu"
-              aria-controls="workspace-menu"
-              aria-expanded="false"
-            >
-              <svg aria-hidden="true" viewBox="0 0 24 24" fill="currentColor">
-                <circle cx="12" cy="5" r="2" />
-                <circle cx="12" cy="12" r="2" />
-                <circle cx="12" cy="19" r="2" />
-              </svg>
-            </button>
-            <div
-              class="workspace-menu"
-              hidden
-              role="group"
-              id="workspace-menu"
-              aria-label="Menu"
-            >
-              <div class="ui-size-row" role="group" aria-label="UI Size">
-                <span>UI Size</span>
-                <button
-                  type="button"
-                  class="icon-button"
-                  id="ui-size-minus"
-                  aria-label="Decrease UI Size"
-                >
-                  <svg
-                    aria-hidden="true"
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    stroke-width="2"
-                    stroke-linecap="round"
-                  >
-                    <path d="M5 12h14" />
-                  </svg>
-                </button>
-                <output id="ui-size-value" aria-live="polite">100%</output>
-                <button
-                  type="button"
-                  class="icon-button"
-                  id="ui-size-plus"
-                  aria-label="Increase UI Size"
-                >
-                  <svg
-                    aria-hidden="true"
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    stroke-width="2"
-                    stroke-linecap="round"
-                  >
-                    <path d="M5 12h14M12 5v14" />
-                  </svg>
-                </button>
-              </div>
-              <p id="ui-size-status" role="status"></p>
-              <button type="button" id="composition-restart">Restart</button>
-              <button type="button" id="composition-new">New</button>
-              <button type="button" id="composition-reset">Reset</button>
-              <button type="button" id="to-start" disabled>To start</button>
-              <button type="button" id="to-end" disabled>To end</button>
-              <button type="button" id="composition-open">Open</button>
-              <button type="button" id="composition-save">Save locally</button>
-              <button type="button" id="composition-save-as">
-                Save as file
-              </button>
-              <button type="button" id="presets-open">Presets</button>
-              <button type="button" id="transpose-open">Transpose</button>
-              <button
-                type="button"
-                id="recompose-open"
-                aria-describedby="recompose-reason"
-              >
-                Recompose bars
-              </button>
-              <p id="recompose-reason" hidden></p>
-              <p id="composition-state" role="status"></p>
-              <p id="composition-status" role="status"></p>
-              <button type="button" id="pause" hidden>Pause</button>
-              <button type="button" id="stop" hidden>Stop</button>
-            </div>
-          </div>
-          <dialog
-            class="instrument-dialog"
-            id="composition-dialog"
-            aria-labelledby="composition-title"
-          >
-            <h2 class="dialog-title" id="composition-title">
-              Open composition
-            </h2>
-            <div class="field">
-              <label for="composition-list">Local compositions</label>
-              <select id="composition-list"></select>
-            </div>
-            <p id="composition-dialog-status" role="status"></p>
-            <button type="button" id="composition-open-file">Open file</button>
-            <div class="part-footer">
-              <button type="button" id="composition-cancel">Cancel</button>
-              <button type="button" id="composition-open-local">
-                Open local
-              </button>
-            </div>
-            <input
-              id="composition-file"
-              type="file"
-              accept=".ensemble,application/json"
-              hidden
-            />
-          </dialog>
-          <dialog
-            class="instrument-dialog"
-            id="issues-dialog"
-            aria-labelledby="issues-title"
-          >
-            <h2 class="dialog-title" id="issues-title">Composition opened</h2>
-            <ul
-              id="issues-list"
-              tabindex="0"
-              aria-labelledby="issues-title"
-            ></ul>
-            <div class="part-footer">
-              <button type="button" id="issues-close">OK</button>
-            </div>
-          </dialog>
-          <dialog
-            class="instrument-dialog"
-            id="transpose-dialog"
-            aria-labelledby="transpose-title"
-          >
-            <form id="transpose-form" novalidate>
-              <h2 class="dialog-title" id="transpose-title">Transpose</h2>
-              <div class="field">
-                <label for="transpose-distance"
-                  >Semitones (a negative number moves down)</label
-                >
-                <input
-                  id="transpose-distance"
-                  type="number"
-                  step="1"
-                  value="0"
-                  aria-describedby="transpose-status"
-                />
-              </div>
-              <p id="transpose-status" role="status"></p>
-              <div class="part-footer">
-                <button type="button" id="transpose-cancel">Cancel</button>
-                <button type="submit" id="transpose-apply">Transpose</button>
-              </div>
-            </form>
-          </dialog>
-          <dialog
-            class="instrument-dialog"
-            id="recompose-dialog"
-            aria-labelledby="recompose-title"
-          >
-            <form id="recompose-form" novalidate>
-              <h2 class="dialog-title" id="recompose-title">Recompose bars</h2>
-              <div class="field">
-                <label for="recompose-first">First bar</label>
-                <input id="recompose-first" type="number" step="1" min="1" />
-              </div>
-              <div class="field">
-                <label for="recompose-last">Last bar</label>
-                <input id="recompose-last" type="number" step="1" min="1" />
-              </div>
-              <div class="field">
-                <label for="recompose-part">Part</label>
-                <select id="recompose-part"></select>
-              </div>
-              <div class="field">
-                <label for="recompose-protect"
-                  >Protect the notes selected in the timeline</label
-                >
-                <input id="recompose-protect" type="checkbox" />
-              </div>
-              <p id="recompose-scope" role="status"></p>
-              <p id="recompose-status" role="status"></p>
-              <div class="part-footer">
-                <button type="button" id="recompose-cancel">Cancel</button>
-                <button type="submit" id="recompose-apply">Recompose</button>
-              </div>
-            </form>
-          </dialog>
-          <dialog
-            class="instrument-dialog"
-            id="preset-dialog"
-            aria-labelledby="preset-title"
-          >
-            <h2 class="dialog-title" id="preset-title">User presets</h2>
-            <div class="field">
-              <label for="preset-name">Preset name</label>
-              <input id="preset-name" type="text" maxlength="100" />
-            </div>
-            <button type="button" id="preset-save">Save preset</button>
-            <div class="field">
-              <label for="preset-list">Saved presets</label>
-              <select id="preset-list"></select>
-            </div>
-            <div class="part-footer">
-              <button type="button" id="preset-copy">Copy to name</button>
-              <button type="button" id="preset-update">Update preset</button>
-            </div>
-            <p id="preset-status" role="status"></p>
-            <div class="part-footer">
-              <button type="button" id="preset-cancel">Cancel</button>
-              <button type="button" id="preset-apply">Apply</button>
-            </div>
-          </dialog>
-          <div class="field">
-            <div class="seed-controls">
-              <button
-                type="button"
-                class="icon-button"
-                id="seed-previous"
-                aria-label="Previous seed"
-                title="Previous seed"
-              >
-                <svg
-                  aria-hidden="true"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  stroke-width="2"
-                  stroke-linecap="round"
-                  stroke-linejoin="round"
-                >
-                  <path d="m15 5-7 7 7 7" />
-                </svg>
-              </button>
-              <input
-                id="seed"
-                aria-label="Seed"
-                type="text"
-                inputmode="numeric"
-                pattern="[0-9]*"
-                maxlength="10"
-                autocomplete="off"
-              />
-              <button
-                type="button"
-                class="icon-button"
-                id="seed-next"
-                aria-label="Next seed"
-                title="Next seed"
-              >
-                <svg
-                  aria-hidden="true"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  stroke-width="2"
-                  stroke-linecap="round"
-                  stroke-linejoin="round"
-                >
-                  <path d="m9 5 7 7-7 7" />
-                </svg>
-              </button>
-            </div>
-          </div>
-        </div>
-      </div>
-      <div class="section live-actions" aria-label="Live transport actions">
-        <label class="live-permission" for="live-permission"
-          ><input type="checkbox" id="live-permission" checked /> Live</label
-        >
-        <div class="work-budget">
-          <meter
-            id="work-budget-meter"
-            min="0"
-            max="1"
-            value="0"
-            aria-label="Logical search work consumed"
-          ></meter>
-          <span id="work-budget-text">— / —</span>
-          <button
-            type="button"
-            id="message-open"
-            class="icon-button"
-            aria-label="Open active notifications"
-            hidden
-            aria-controls="message-attention"
-            aria-expanded="false"
-          >
-            <svg
-              aria-hidden="true"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              stroke-width="2"
-              stroke-linecap="round"
-            >
-              <path d="M12 4v11m0 5h.01" />
-            </svg>
-          </button>
-        </div>
-      </div>
-
-      <section
-        class="section music-workspace"
-        aria-label="Written music and instrument parts"
+    <header>
+      <button id="menu" class="icon-button" type="button">
+        <svg viewBox="0 0 24 24">
+          <path d="M4 6h16M4 12h16M4 18h16" />
+        </svg>
+      </button>
+      <button
+        id="play"
+        class="icon-button primary"
+        type="button"
+        data-off="true"
+        data-command="play"
       >
-        <div
-          class="timeline-tools"
-          id="timeline-tools"
-          role="group"
-          aria-label="Timeline tools"
-        >
-          <button
-            type="button"
-            class="timeline-tool"
-            id="tool-select"
-            aria-label="Select"
-            aria-pressed="true"
-          >
-            <svg
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              stroke-width="2"
-              stroke-linecap="round"
-              stroke-linejoin="round"
-              aria-hidden="true"
-            >
-              <path d="M4 3l15 10-7 1-3 7z" /></svg
-            >Select</button
-          ><button
-            type="button"
-            class="timeline-tool"
-            id="tool-box"
-            aria-label="Box"
-          >
-            <svg
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              stroke-width="2"
-              stroke-linecap="round"
-              stroke-linejoin="round"
-              aria-hidden="true"
-            >
-              <path d="M4 4h16v16H4z" /></svg
-            >Box
-          </button>
-          <button
-            type="button"
-            id="tool-range"
-            aria-expanded="false"
-            aria-controls="range-panel"
-          >
-            Range / Loop
-          </button>
-          <button
-            type="button"
-            id="tool-more"
-            aria-expanded="false"
-            aria-controls="tool-options"
-          >
-            More
-          </button>
-          <div
-            id="tool-options"
-            hidden
-            role="group"
-            aria-label="Timeline actions"
-          >
-            <button type="button" id="selection-replace" aria-pressed="true">
-              Replace
-            </button>
-            <button type="button" id="selection-add" aria-pressed="false">
-              Add
-            </button>
-            <button type="button" id="selection-subtract" aria-pressed="false">
-              Subtract
-            </button>
-            <button
-              type="button"
-              id="box-exact"
-              aria-expanded="false"
-              aria-controls="box-fields"
-            >
-              Exact box
-            </button>
-            <button type="button" id="selection-clear">Clear selection</button>
-            <button type="button" id="tool-pan">Pan</button>
-            <button type="button" id="tool-zoom">Zoom +</button
-            ><button type="button" id="tool-zoom-out">Zoom −</button
-            ><button type="button" id="tool-pan-left">Pan left</button
-            ><button type="button" id="tool-pan-right">Pan right</button>
-            <button type="button" id="tool-fit">Fit composition</button>
-            <button type="button" id="tool-return">Return to playhead</button>
-          </div>
-          <div
-            id="range-panel"
-            class="range-panel"
-            hidden
-            role="group"
-            aria-label="Range and Loop"
-          >
-            <label class="live-permission" for="loop-enabled"
-              ><input id="loop-enabled" type="checkbox" /> Loop</label
-            >
-            <label class="field" for="loop-from"
-              >Loop start (beats)<input
-                id="loop-from"
-                type="number"
-                min="0"
-                step="any"
-            /></label>
-            <label class="field" for="loop-to"
-              >Loop end (beats)<input
-                id="loop-to"
-                type="number"
-                min="0"
-                step="any"
-            /></label>
-
-            <button type="button" id="range-apply">Set exact range</button>
-            <button type="button" id="range-set" aria-pressed="false">
-              Place range
-            </button>
-            <button type="button" id="range-park">Park</button>
-            <button type="button" id="range-restore">Restore</button>
-            <button type="button" id="range-clear">Clear range</button>
-            <button type="button" id="range-fit">Fit range</button>
-            <label
-              >Move range by quarters
-              <input id="range-delta" type="number" step="any"
-            /></label>
-            <button type="button" id="range-move">Move range</button>
-            <p id="range-state" role="status"></p>
-            <p id="range-feedback" role="status"></p>
-          </div>
-          <div
-            id="box-fields"
-            hidden
-            class="exact-box"
-            role="group"
-            aria-label="Exact box selection"
-          >
-            <label
-              >Row
-              <select id="box-scope"></select
-            ></label>
-            <label
-              >From quarter beat (zero based)
-              <input id="box-from" type="number" min="0" step="any"
-            /></label>
-            <label
-              >To quarter beat (exclusive)
-              <input id="box-to" type="number" min="0" step="any"
-            /></label>
-            <label
-              >Lowest MIDI pitch (optional)
-              <input id="box-low" type="number" min="0" max="127"
-            /></label>
-            <label
-              >Highest MIDI pitch (optional)
-              <input id="box-high" type="number" min="0" max="127"
-            /></label>
-            <button type="button" id="box-apply">Apply selection</button>
-            <p id="box-status" role="status"></p>
-          </div>
-          <div
-            id="box-preview"
-            class="box-preview"
-            hidden
-            aria-hidden="true"
-          ></div>
-          <p id="viewport-status" role="status"></p>
-          <p id="tool-selection-status" role="status">Select · 0 selected</p>
-        </div>
-        <div
-          id="roll-cues"
-          class="music-timeline"
-          role="group"
-          aria-label="Global timeline"
-        >
-          <div
-            id="notes"
-            class="timeline-plot"
-            role="slider"
-            tabindex="0"
-            aria-label="Written playhead position"
-            aria-valuemin="0"
-            aria-valuemax="0"
-            aria-valuenow="0"
-            aria-disabled="true"
-          ></div>
-        </div>
-        <div
-          class="instrument-rows"
-          id="parts"
-          aria-label="Instrument parts"
-          role="group"
-        ></div>
-        <div class="workspace-add">
-          <button
-            type="button"
-            id="add-part"
-            class="add-instrument"
-            aria-label="Add instrument"
-            title="Add instrument"
-          >
-            <svg
-              aria-hidden="true"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              stroke-width="2"
-              stroke-linecap="round"
-            >
-              <path d="M5 12h14M12 5v14" />
-            </svg>
-            <span>Add instrument</span>
-          </button>
-        </div>
-        <div
-          role="region"
-          hidden
-          class="instrument-dialog part-settings-dialog"
-          id="part-settings-dialog"
-          aria-labelledby="part-settings-title"
-        >
-          <h2 class="dialog-title" id="part-settings-title">
-            Instrument settings
-          </h2>
-          <div id="part-settings">
-            <div class="part-fields">
-              <label class="field" for="part-instrument"
-                >Instrument
-                <select id="part-instrument"></select
-              ></label>
-              <label class="field" for="part-name"
-                >Name <input id="part-name" type="text"
-              /></label>
-              <label
-                class="field"
-                id="part-configuration-field"
-                for="part-configuration"
-                hidden
-              >
-                Setup
-                <select id="part-configuration"></select>
-              </label>
-              <div class="field">
-                <label for="part-role">Role</label>
-                <div class="choice-row">
-                  <select
-                    id="part-role"
-                    aria-describedby="part-role-status"
-                  ></select
-                  ><button
-                    class="seed-dot"
-                    type="button"
-                    id="part-role-seed"
-                    aria-label="Role"
-                  >
-                    <svg
-                      viewBox="0 0 24 24"
-                      fill="none"
-                      stroke="currentColor"
-                      stroke-width="2"
-                      aria-hidden="true"
-                    >
-                      <circle class="seed-ring" cx="12" cy="12" r="9" />
-                      <circle class="seed-light" cx="12" cy="12" r="4.5" />
-                    </svg>
-                  </button>
-                </div>
-                <span id="part-role-status" hidden></span>
-              </div>
-              <label class="field" for="part-range"
-                >Range
-                <span
-                  ><input type="checkbox" id="part-range" checked /> Keep within
-                  instrument range</span
-                ></label
-              >
-              <div class="field">
-                <label for="part-sound">Sound</label>
-                <div class="choice-row">
-                  <select
-                    id="part-sound"
-                    aria-describedby="part-sound-status"
-                  ></select
-                  ><button
-                    type="button"
-                    id="part-sound-reset"
-                    aria-label="Reset sound"
-                  >
-                    Reset
-                  </button>
-                </div>
-                <span id="part-sound-status" hidden></span>
-              </div>
-            </div>
-          </div>
-          <div class="part-footer">
-            <button type="button" id="close-part-settings">Close</button>
-          </div>
-        </div>
-        <dialog
-          class="instrument-dialog"
-          id="add-part-dialog"
-          aria-labelledby="add-part-title"
-        >
-          <form id="add-part-form">
-            <h2 class="dialog-title" id="add-part-title">Add instrument</h2>
-            <div class="part-fields">
-              <label class="field" for="instrument"
-                >Instrument
-                <select id="instrument"></select
-              ></label>
-              <label class="field" for="new-part-name"
-                >Name <input id="new-part-name" type="text"
-              /></label>
-              <div class="field">
-                <label for="new-part-role">Role</label>
-                <div class="choice-row">
-                  <select
-                    id="new-part-role"
-                    aria-describedby="new-part-role-status"
-                  ></select
-                  ><button
-                    class="seed-dot"
-                    type="button"
-                    id="new-part-role-seed"
-                    aria-label="Role"
-                  >
-                    <svg
-                      viewBox="0 0 24 24"
-                      fill="none"
-                      stroke="currentColor"
-                      stroke-width="2"
-                      aria-hidden="true"
-                    >
-                      <circle class="seed-ring" cx="12" cy="12" r="9" />
-                      <circle class="seed-light" cx="12" cy="12" r="4.5" />
-                    </svg>
-                  </button>
-                </div>
-                <span id="new-part-role-status" hidden></span>
-              </div>
-              <div class="field">
-                <label for="new-part-sound">Sound</label>
-                <div class="choice-row">
-                  <select
-                    id="new-part-sound"
-                    aria-describedby="new-part-sound-status"
-                  ></select
-                  ><button
-                    type="button"
-                    id="new-part-sound-reset"
-                    class="icon-button"
-                    aria-label="Reset sound"
-                    title="Reset sound"
-                  >
-                    <svg
-                      aria-hidden="true"
-                      viewBox="0 0 24 24"
-                      fill="none"
-                      stroke="currentColor"
-                      stroke-width="2"
-                      stroke-linecap="round"
-                      stroke-linejoin="round"
-                    >
-                      <path d="M20 5v6h-6M20 11a8 8 0 1 0-2 7" />
-                    </svg>
-                  </button>
-                </div>
-                <span id="new-part-sound-status" hidden></span>
-              </div>
-            </div>
-            <div class="part-footer">
-              <button type="button" id="cancel-add-part">Cancel</button>
-              <button type="submit" id="confirm-add-part" class="primary">
-                Add
-              </button>
-            </div>
-          </form>
-        </dialog>
-        <dialog
-          class="instrument-dialog"
-          id="remove-part-dialog"
-          aria-labelledby="remove-part-title"
-          aria-describedby="remove-part-message"
-        >
-          <h2 class="dialog-title" id="remove-part-title">Remove instrument</h2>
-          <p id="remove-part-message"></p>
-          <div class="part-footer">
-            <button type="button" id="cancel-remove-part" autofocus>
-              Cancel
-            </button>
-            <button
-              type="button"
-              class="danger-button"
-              id="confirm-remove-part"
-            >
-              Remove
-            </button>
-          </div>
-        </dialog>
-      </section>
-
-      <div class="section workspace-settings">
-        <div class="section-choice">
-          <label for="settings-section" class="visually-hidden"
-            >Settings section</label
-          >
-          <select id="settings-section">
-            <option value="character">Musical Character</option>
-            <option value="composition">Composition</option>
-            <option value="performance">Performance</option>
-            <option value="playback">Playback</option>
-            <option value="soundfonts">SoundFonts</option>
-            <option value="export">Export</option>
-          </select>
-        </div>
-        <div class="settings-viewport" id="settings-viewport">
-          <div
-            class="section-body settings-grid"
-            id="section-panel-character"
-            role="region"
-            aria-label="Musical Character"
-          >
-            <label class="field"
-              >Style
-              <select id="style"></select
-            ></label>
-            <div class="field">
-              <label for="non-tonal">Non-tonal music</label>
-              <select id="non-tonal" aria-describedby="non-tonal-note">
-                <option value="off">Off (default)</option>
-                <option value="on">On</option>
-              </select>
-              <span id="non-tonal-note" hidden
-                >A change starts a new composition</span
-              >
-            </div>
-            <div class="field">
-              <label for="tonic">Tonic</label>
-              <div class="choice-row">
-                <select id="tonic" aria-describedby="tonic-status"></select
-                ><button
-                  class="seed-dot"
-                  type="button"
-                  id="tonic-seed"
-                  aria-label="Tonic"
-                >
-                  <svg
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    stroke-width="2"
-                    aria-hidden="true"
-                  >
-                    <circle class="seed-ring" cx="12" cy="12" r="9" />
-                    <circle class="seed-light" cx="12" cy="12" r="4.5" />
-                  </svg>
-                </button>
-              </div>
-              <span id="tonic-status" hidden></span>
-            </div>
-            <div class="field">
-              <label for="meter">Meter</label>
-              <div class="choice-row">
-                <select id="meter" aria-describedby="meter-status"></select
-                ><button
-                  class="seed-dot"
-                  type="button"
-                  id="meter-seed"
-                  aria-label="Meter"
-                >
-                  <svg
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    stroke-width="2"
-                    aria-hidden="true"
-                  >
-                    <circle class="seed-ring" cx="12" cy="12" r="9" />
-                    <circle class="seed-light" cx="12" cy="12" r="4.5" />
-                  </svg>
-                </button>
-              </div>
-              <span id="meter-status" hidden></span>
-            </div>
-            <div class="field">
-              <label for="written-groove">Written Groove</label>
-              <div class="choice-row">
-                <select
-                  id="written-groove"
-                  aria-describedby="written-groove-status"
-                ></select
-                ><button
-                  class="seed-dot"
-                  type="button"
-                  id="written-groove-seed"
-                  aria-label="Written groove"
-                >
-                  <svg
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    stroke-width="2"
-                    aria-hidden="true"
-                  >
-                    <circle class="seed-ring" cx="12" cy="12" r="9" />
-                    <circle class="seed-light" cx="12" cy="12" r="4.5" />
-                  </svg>
-                </button>
-              </div>
-              <span id="written-groove-status" hidden></span>
-            </div>
-            <div class="field">
-              <label for="mode">Mode</label>
-              <div class="choice-row">
-                <select id="mode" aria-describedby="mode-status"></select
-                ><button
-                  class="seed-dot"
-                  type="button"
-                  id="mode-seed"
-                  aria-label="Mode"
-                >
-                  <svg
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    stroke-width="2"
-                    aria-hidden="true"
-                  >
-                    <circle class="seed-ring" cx="12" cy="12" r="9" />
-                    <circle class="seed-light" cx="12" cy="12" r="4.5" />
-                  </svg>
-                </button>
-              </div>
-              <span id="mode-status" hidden></span>
-            </div>
-            <div class="field">
-              <label for="musical-character">Character</label>
-              <div class="choice-row">
-                <select
-                  id="musical-character"
-                  aria-describedby="musical-character-status"
-                ></select
-                ><button
-                  class="seed-dot"
-                  type="button"
-                  id="musical-character-seed"
-                  aria-label="Character"
-                >
-                  <svg
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    stroke-width="2"
-                    aria-hidden="true"
-                  >
-                    <circle class="seed-ring" cx="12" cy="12" r="9" />
-                    <circle class="seed-light" cx="12" cy="12" r="4.5" />
-                  </svg>
-                </button>
-              </div>
-              <span id="musical-character-status" hidden></span>
-            </div>
-          </div>
-          <div
-            class="section-body settings-grid"
-            id="section-panel-composition"
-            role="region"
-            aria-label="Composition"
-            hidden
-          >
-            <button
-              id="compose-score"
-              class="compose-action"
-              type="button"
-              title="Compose a detached score without audio"
-            >
-              Compose without playback
-            </button>
-            <div class="field">
-              <label for="melodic-contour">Melodic Contour</label>
-              <div class="choice-row">
-                <select
-                  id="melodic-contour"
-                  aria-describedby="melodic-contour-status"
-                ></select
-                ><button
-                  class="seed-dot"
-                  type="button"
-                  id="melodic-contour-seed"
-                  aria-label="Melodic contour"
-                >
-                  <svg
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    stroke-width="2"
-                    aria-hidden="true"
-                  >
-                    <circle class="seed-ring" cx="12" cy="12" r="9" />
-                    <circle class="seed-light" cx="12" cy="12" r="4.5" />
-                  </svg>
-                </button>
-              </div>
-              <span id="melodic-contour-status" hidden></span>
-            </div>
-            <div class="field">
-              <label for="melodic-continuity">Written Continuity</label>
-              <div class="choice-row">
-                <select
-                  id="melodic-continuity"
-                  aria-describedby="melodic-continuity-status"
-                ></select
-                ><button
-                  class="seed-dot"
-                  type="button"
-                  id="melodic-continuity-seed"
-                  aria-label="Melodic continuity"
-                >
-                  <svg
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    stroke-width="2"
-                    aria-hidden="true"
-                  >
-                    <circle class="seed-ring" cx="12" cy="12" r="9" />
-                    <circle class="seed-light" cx="12" cy="12" r="4.5" />
-                  </svg>
-                </button>
-              </div>
-              <span id="melodic-continuity-status" hidden></span>
-            </div>
-            <div class="field">
-              <label for="lead-register">Lead Register</label>
-              <div class="choice-row">
-                <select
-                  id="lead-register"
-                  aria-describedby="lead-register-status"
-                ></select
-                ><button
-                  class="seed-dot"
-                  type="button"
-                  id="lead-register-seed"
-                  aria-label="Lead register"
-                >
-                  <svg
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    stroke-width="2"
-                    aria-hidden="true"
-                  >
-                    <circle class="seed-ring" cx="12" cy="12" r="9" />
-                    <circle class="seed-light" cx="12" cy="12" r="4.5" />
-                  </svg>
-                </button>
-              </div>
-              <span id="lead-register-status" hidden></span>
-            </div>
-            <div class="field">
-              <label for="texture-preference">Texture</label>
-              <div class="choice-row">
-                <select
-                  id="texture-preference"
-                  aria-describedby="texture-preference-status"
-                ></select
-                ><button
-                  class="seed-dot"
-                  type="button"
-                  id="texture-preference-seed"
-                  aria-label="Texture preference"
-                >
-                  <svg
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    stroke-width="2"
-                    aria-hidden="true"
-                  >
-                    <circle class="seed-ring" cx="12" cy="12" r="9" />
-                    <circle class="seed-light" cx="12" cy="12" r="4.5" />
-                  </svg>
-                </button>
-              </div>
-              <span id="texture-preference-status" hidden></span>
-            </div>
-            <div class="field">
-              <label for="form">Form</label>
-              <div class="choice-row">
-                <select id="form" aria-describedby="form-status"></select
-                ><button
-                  class="seed-dot"
-                  type="button"
-                  id="form-seed"
-                  aria-label="Form"
-                >
-                  <svg
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    stroke-width="2"
-                    aria-hidden="true"
-                  >
-                    <circle class="seed-ring" cx="12" cy="12" r="9" />
-                    <circle class="seed-light" cx="12" cy="12" r="4.5" />
-                  </svg>
-                </button>
-              </div>
-              <span id="form-status" hidden></span>
-            </div>
-            <div class="field">
-              <label for="study">Study</label>
-              <div class="choice-row">
-                <select id="study" aria-describedby="study-status"></select
-                ><button
-                  class="seed-dot"
-                  type="button"
-                  id="study-seed"
-                  aria-label="Study"
-                >
-                  <svg
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    stroke-width="2"
-                    aria-hidden="true"
-                  >
-                    <circle class="seed-ring" cx="12" cy="12" r="9" />
-                    <circle class="seed-light" cx="12" cy="12" r="4.5" />
-                  </svg>
-                </button>
-              </div>
-              <span id="study-status" hidden></span>
-            </div>
-            <label class="field" for="section-return"
-              >Section Return<select
-                id="section-return"
-                title="How strongly live open development returns to earlier sections; the seed decides which sections"
-              ></select
-            ></label>
-            <div class="field">
-              <label for="steel-approaches"
-                >Steel approaches (score only)</label
-              >
-              <select
-                id="steel-approaches"
-                aria-describedby="steel-approaches-status"
-              >
-                <option value="">Off (default)</option>
-                <option value="on">Glide and hold</option>
-              </select>
-              <span id="steel-approaches-status" hidden></span>
-            </div>
-            <div class="field">
-              <label for="electric-bends">Electric bends (score only)</label>
-              <select
-                id="electric-bends"
-                aria-describedby="electric-bends-status"
-              >
-                <option value="">Off (default)</option>
-                <option value="on">Selective bend</option>
-              </select>
-              <span id="electric-bends-status" hidden></span>
-            </div>
-            <div class="field">
-              <label for="bowed-approaches"
-                >Bowed approaches (score only)</label
-              >
-              <select
-                id="bowed-approaches"
-                aria-describedby="bowed-approaches-status"
-              >
-                <option value="">Off (default)</option>
-                <option value="on">Portamento</option>
-              </select>
-              <span id="bowed-approaches-status" hidden></span>
-            </div>
-            <div class="field">
-              <label for="harmonic-rhythm">Harmonic Rhythm</label>
-              <div class="choice-row">
-                <select
-                  id="harmonic-rhythm"
-                  aria-describedby="harmonic-rhythm-status"
-                ></select
-                ><button
-                  class="seed-dot"
-                  type="button"
-                  id="harmonic-rhythm-seed"
-                  aria-label="Harmonic rhythm"
-                >
-                  <svg
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    stroke-width="2"
-                    aria-hidden="true"
-                  >
-                    <circle class="seed-ring" cx="12" cy="12" r="9" />
-                    <circle class="seed-light" cx="12" cy="12" r="4.5" />
-                  </svg>
-                </button>
-              </div>
-              <span id="harmonic-rhythm-status" hidden></span>
-            </div>
-            <div class="field">
-              <label for="chord-color">Chord Color</label>
-              <div class="choice-row">
-                <select
-                  id="chord-color"
-                  aria-describedby="chord-color-status"
-                ></select
-                ><button
-                  class="seed-dot"
-                  type="button"
-                  id="chord-color-seed"
-                  aria-label="Chord color"
-                >
-                  <svg
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    stroke-width="2"
-                    aria-hidden="true"
-                  >
-                    <circle class="seed-ring" cx="12" cy="12" r="9" />
-                    <circle class="seed-light" cx="12" cy="12" r="4.5" />
-                  </svg>
-                </button>
-              </div>
-              <span id="chord-color-status" hidden></span>
-            </div>
-            <div class="field">
-              <label for="tintinnabuli">Tintinnabuli</label>
-              <div class="choice-row">
-                <select
-                  id="tintinnabuli"
-                  aria-describedby="tintinnabuli-status"
-                ></select
-                ><button
-                  class="seed-dot"
-                  type="button"
-                  id="tintinnabuli-seed"
-                  aria-label="Tintinnabuli"
-                >
-                  <svg
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    stroke-width="2"
-                    aria-hidden="true"
-                  >
-                    <circle class="seed-ring" cx="12" cy="12" r="9" />
-                    <circle class="seed-light" cx="12" cy="12" r="4.5" />
-                  </svg>
-                </button>
-              </div>
-              <span id="tintinnabuli-status" hidden></span>
-            </div>
-            <div class="field">
-              <label for="rhythmic-displacement">Rhythmic Displacement</label>
-              <div class="choice-row">
-                <select
-                  id="rhythmic-displacement"
-                  aria-describedby="rhythmic-displacement-status"
-                ></select
-                ><button
-                  class="seed-dot"
-                  type="button"
-                  id="rhythmic-displacement-seed"
-                  aria-label="Rhythmic displacement"
-                >
-                  <svg
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    stroke-width="2"
-                    aria-hidden="true"
-                  >
-                    <circle class="seed-ring" cx="12" cy="12" r="9" />
-                    <circle class="seed-light" cx="12" cy="12" r="4.5" />
-                  </svg>
-                </button>
-              </div>
-              <span id="rhythmic-displacement-status" hidden></span>
-            </div>
-            <div class="field">
-              <label for="inner-activity">Inner Activity</label>
-              <div class="choice-row">
-                <select
-                  id="inner-activity"
-                  aria-describedby="inner-activity-status"
-                ></select
-                ><button
-                  class="seed-dot"
-                  type="button"
-                  id="inner-activity-seed"
-                  aria-label="Inner activity"
-                >
-                  <svg
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    stroke-width="2"
-                    aria-hidden="true"
-                  >
-                    <circle class="seed-ring" cx="12" cy="12" r="9" />
-                    <circle class="seed-light" cx="12" cy="12" r="4.5" />
-                  </svg>
-                </button>
-              </div>
-              <span id="inner-activity-status" hidden></span>
-            </div>
-            <div class="field">
-              <label for="phrase-contrast">Phrase Contrast</label>
-              <div class="choice-row">
-                <select
-                  id="phrase-contrast"
-                  aria-describedby="phrase-contrast-status"
-                ></select
-                ><button
-                  class="seed-dot"
-                  type="button"
-                  id="phrase-contrast-seed"
-                  aria-label="Phrase contrast"
-                >
-                  <svg
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    stroke-width="2"
-                    aria-hidden="true"
-                  >
-                    <circle class="seed-ring" cx="12" cy="12" r="9" />
-                    <circle class="seed-light" cx="12" cy="12" r="4.5" />
-                  </svg>
-                </button>
-              </div>
-              <span id="phrase-contrast-status" hidden></span>
-            </div>
-            <div class="field">
-              <label for="bass-figure">Bass Figure</label>
-              <div class="choice-row">
-                <select
-                  id="bass-figure"
-                  aria-describedby="bass-figure-status"
-                ></select
-                ><button
-                  class="seed-dot"
-                  type="button"
-                  id="bass-figure-seed"
-                  aria-label="Bass figure"
-                >
-                  <svg
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    stroke-width="2"
-                    aria-hidden="true"
-                  >
-                    <circle class="seed-ring" cx="12" cy="12" r="9" />
-                    <circle class="seed-light" cx="12" cy="12" r="4.5" />
-                  </svg>
-                </button>
-              </div>
-              <span id="bass-figure-status" hidden></span>
-            </div>
-            <div class="field">
-              <label for="accompaniment">Accompaniment</label>
-              <div class="choice-row">
-                <select
-                  id="accompaniment"
-                  aria-describedby="accompaniment-status"
-                ></select
-                ><button
-                  class="seed-dot"
-                  type="button"
-                  id="accompaniment-seed"
-                  aria-label="Accompaniment"
-                >
-                  <svg
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    stroke-width="2"
-                    aria-hidden="true"
-                  >
-                    <circle class="seed-ring" cx="12" cy="12" r="9" />
-                    <circle class="seed-light" cx="12" cy="12" r="4.5" />
-                  </svg>
-                </button>
-              </div>
-              <span id="accompaniment-status" hidden></span>
-            </div>
-            <div class="field">
-              <label for="drum-pattern">Drum Pattern</label>
-              <div class="choice-row">
-                <select
-                  id="drum-pattern"
-                  aria-describedby="drum-pattern-status"
-                ></select
-                ><button
-                  class="seed-dot"
-                  type="button"
-                  id="drum-pattern-seed"
-                  aria-label="Drum Pattern"
-                >
-                  <svg
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    stroke-width="2"
-                    aria-hidden="true"
-                  >
-                    <circle class="seed-ring" cx="12" cy="12" r="9" />
-                    <circle class="seed-light" cx="12" cy="12" r="4.5" />
-                  </svg>
-                </button>
-              </div>
-              <span id="drum-pattern-status" hidden></span>
-            </div>
-          </div>
-          <div
-            class="section-body settings-grid"
-            id="section-panel-performance"
-            role="region"
-            aria-label="Performance"
-            hidden
-          >
-            <div class="field">
-              <label for="dynamic-contrast">Dynamic Contrast</label>
-              <div class="choice-row">
-                <select
-                  id="dynamic-contrast"
-                  aria-describedby="dynamic-contrast-status"
-                ></select
-                ><button
-                  class="seed-dot"
-                  type="button"
-                  id="dynamic-contrast-seed"
-                  aria-label="Dynamic contrast"
-                >
-                  <svg
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    stroke-width="2"
-                    aria-hidden="true"
-                  >
-                    <circle class="seed-ring" cx="12" cy="12" r="9" />
-                    <circle class="seed-light" cx="12" cy="12" r="4.5" />
-                  </svg>
-                </button>
-              </div>
-              <span id="dynamic-contrast-status" hidden></span>
-            </div>
-            <div class="field">
-              <label for="dynamic-curve">Phrase Dynamic Curve</label>
-              <div class="choice-row">
-                <select
-                  id="dynamic-curve"
-                  aria-describedby="dynamic-curve-status"
-                ></select
-                ><button
-                  class="seed-dot"
-                  type="button"
-                  id="dynamic-curve-seed"
-                  aria-label="Phrase dynamic curve"
-                >
-                  <svg
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    stroke-width="2"
-                    aria-hidden="true"
-                  >
-                    <circle class="seed-ring" cx="12" cy="12" r="9" />
-                    <circle class="seed-light" cx="12" cy="12" r="4.5" />
-                  </svg>
-                </button>
-              </div>
-              <span id="dynamic-curve-status" hidden></span>
-            </div>
-            <div class="field">
-              <label for="eighth-timing">Eighth-note Timing</label>
-              <div class="choice-row">
-                <select
-                  id="eighth-timing"
-                  aria-describedby="eighth-timing-status"
-                ></select
-                ><button
-                  class="seed-dot"
-                  type="button"
-                  id="eighth-timing-seed"
-                  aria-label="Eighth-note timing"
-                >
-                  <svg
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    stroke-width="2"
-                    aria-hidden="true"
-                  >
-                    <circle class="seed-ring" cx="12" cy="12" r="9" />
-                    <circle class="seed-light" cx="12" cy="12" r="4.5" />
-                  </svg>
-                </button>
-              </div>
-              <span id="eighth-timing-status" hidden></span>
-            </div>
-            <div class="field">
-              <label for="phrase-acceleration">Phrase Acceleration</label>
-              <div class="choice-row">
-                <select
-                  id="phrase-acceleration"
-                  title="How often a phrase opening speeds up; the seed decides which phrases. The written score and tempo stay unchanged"
-                  aria-describedby="phrase-acceleration-status"
-                ></select
-                ><button
-                  class="seed-dot"
-                  type="button"
-                  id="phrase-acceleration-seed"
-                  aria-label="Phrase Acceleration"
-                >
-                  <svg
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    stroke-width="2"
-                    aria-hidden="true"
-                  >
-                    <circle class="seed-ring" cx="12" cy="12" r="9" />
-                    <circle class="seed-light" cx="12" cy="12" r="4.5" />
-                  </svg>
-                </button>
-              </div>
-              <span id="phrase-acceleration-status" hidden></span>
-            </div>
-            <div class="field">
-              <label for="phrase-acceleration-strength"
-                >Phrase Acceleration Strength</label
-              >
-              <div class="choice-row">
-                <select
-                  id="phrase-acceleration-strength"
-                  title="How much an accelerated phrase opening speeds up"
-                  aria-describedby="phrase-acceleration-strength-status"
-                ></select
-                ><button
-                  class="seed-dot"
-                  type="button"
-                  id="phrase-acceleration-strength-seed"
-                  aria-label="Phrase Acceleration Strength"
-                >
-                  <svg
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    stroke-width="2"
-                    aria-hidden="true"
-                  >
-                    <circle class="seed-ring" cx="12" cy="12" r="9" />
-                    <circle class="seed-light" cx="12" cy="12" r="4.5" />
-                  </svg>
-                </button>
-              </div>
-              <span id="phrase-acceleration-strength-status" hidden></span>
-            </div>
-            <div class="field">
-              <label for="phrase-slowing">Phrase Slowing</label>
-              <div class="choice-row">
-                <select
-                  id="phrase-slowing"
-                  title="How often a phrase ending slows down; the seed decides which phrases. The written score and tempo stay unchanged"
-                  aria-describedby="phrase-slowing-status"
-                ></select
-                ><button
-                  class="seed-dot"
-                  type="button"
-                  id="phrase-slowing-seed"
-                  aria-label="Phrase Slowing"
-                >
-                  <svg
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    stroke-width="2"
-                    aria-hidden="true"
-                  >
-                    <circle class="seed-ring" cx="12" cy="12" r="9" />
-                    <circle class="seed-light" cx="12" cy="12" r="4.5" />
-                  </svg>
-                </button>
-              </div>
-              <span id="phrase-slowing-status" hidden></span>
-            </div>
-            <div class="field">
-              <label for="phrase-slowing-strength"
-                >Phrase Slowing Strength</label
-              >
-              <div class="choice-row">
-                <select
-                  id="phrase-slowing-strength"
-                  title="How much a slowed phrase ending slows down"
-                  aria-describedby="phrase-slowing-strength-status"
-                ></select
-                ><button
-                  class="seed-dot"
-                  type="button"
-                  id="phrase-slowing-strength-seed"
-                  aria-label="Phrase Slowing Strength"
-                >
-                  <svg
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    stroke-width="2"
-                    aria-hidden="true"
-                  >
-                    <circle class="seed-ring" cx="12" cy="12" r="9" />
-                    <circle class="seed-light" cx="12" cy="12" r="4.5" />
-                  </svg>
-                </button>
-              </div>
-              <span id="phrase-slowing-strength-status" hidden></span>
-            </div>
-            <div class="field">
-              <label for="touch-character">Key Touch</label>
-              <div class="choice-row">
-                <select
-                  id="touch-character"
-                  aria-describedby="touch-character-status"
-                ></select
-                ><button
-                  class="seed-dot"
-                  type="button"
-                  id="touch-character-seed"
-                  aria-label="Key touch"
-                >
-                  <svg
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    stroke-width="2"
-                    aria-hidden="true"
-                  >
-                    <circle class="seed-ring" cx="12" cy="12" r="9" />
-                    <circle class="seed-light" cx="12" cy="12" r="4.5" />
-                  </svg>
-                </button>
-              </div>
-              <span id="touch-character-status" hidden></span>
-            </div>
-            <div class="field">
-              <label for="note-connection">Note Connection</label>
-              <div class="choice-row">
-                <select
-                  id="note-connection"
-                  aria-describedby="note-connection-status"
-                ></select
-                ><button
-                  class="seed-dot"
-                  type="button"
-                  id="note-connection-seed"
-                  aria-label="Note connection"
-                >
-                  <svg
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    stroke-width="2"
-                    aria-hidden="true"
-                  >
-                    <circle class="seed-ring" cx="12" cy="12" r="9" />
-                    <circle class="seed-light" cx="12" cy="12" r="4.5" />
-                  </svg>
-                </button>
-              </div>
-              <span id="note-connection-status" hidden></span>
-            </div>
-          </div>
-          <div
-            class="section-body"
-            id="section-panel-playback"
-            role="region"
-            aria-label="Playback"
-            hidden
-          >
-            <label class="field" for="playback-bpm"
-              >Playback BPM
-              <input
-                id="playback-bpm"
-                type="number"
-                step="any"
-                placeholder="Original"
-                aria-describedby="playback-source-status"
-              />
-            </label>
-            <button type="button" id="range-open-playback">
-              Open Range / Loop
-            </button>
-            <p id="playback-source-status" role="status">
-              No selected composition
-            </p>
-          </div>
-          <div
-            class="section-body"
-            id="section-panel-soundfonts"
-            role="region"
-            aria-label="SoundFonts"
-            hidden
-          >
-            <div id="bank-list" class="bank-list"></div>
-            <label class="field"
-              >Add SoundFonts
-              <input id="bank" type="file" accept=".sf2" multiple
-            /></label>
-          </div>
-          <div
-            class="section-body"
-            id="section-panel-export"
-            role="region"
-            aria-label="Export"
-            hidden
-          >
-            <div class="actions">
-              <button id="midi" type="button" disabled>MIDI</button>
-              <button id="wav" type="button" disabled>WAV</button>
-              <button id="diagnostics" type="button">Diagnostics</button>
-            </div>
-          </div>
-        </div>
-      </div>
-    </main>
-    <span
-      id="message-announcement"
-      class="message-announcement"
-      role="status"
-    ></span>
-    <p id="general-bank-loading" class="loading-notice" role="status" hidden>
-      Loading GeneralUser GS…
-    </p>
-    <aside
-      id="message-attention"
-      class="message-attention"
-      aria-label="Search and notifications"
-      hidden
-    >
-      <div class="message-header">
-        <strong id="message-caption">Search details</strong>
-        <button
-          type="button"
-          id="message-dismiss"
-          class="icon-button"
-          aria-label="Close notifications"
-        >
-          <svg
-            aria-hidden="true"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            stroke-width="2"
-            stroke-linecap="round"
-          >
-            <path d="m5 5 14 14M19 5 5 19" />
+        <svg class="play-icon filled" viewBox="0 0 24 24">
+          <path d="M5 3v18l15-9z" />
+        </svg>
+        <svg class="stop-icon filled" viewBox="0 0 24 24">
+          <rect x="4" y="4" width="16" height="16" rx="1" />
+        </svg>
+      </button>
+      <button id="live" class="icon-button" type="button" data-on="true">
+        <span class="dot"></span>
+      </button>
+      <button id="tempo" class="icon-button plain" type="button"></button>
+      <div class="seed">
+        <button id="seed-previous" class="icon-button plain" type="button">
+          <svg viewBox="0 0 24 24">
+            <path d="m15 6-6 6 6 6" />
+          </svg>
+        </button>
+        <button id="seed" class="plain" type="button">
+          <span id="seed-number" class="cut"></span>
+        </button>
+        <button id="seed-next" class="icon-button plain" type="button">
+          <svg viewBox="0 0 24 24">
+            <path d="m9 6 6 6-6 6" />
           </svg>
         </button>
       </div>
+      <button id="soundfonts" class="icon-button" type="button">
+        <svg viewBox="0 0 24 24">
+          <path d="M6 3v8M6 15v6M12 3v3M12 10v11M18 3v11M18 18v3" />
+          <path d="M3 13h6M9 8h6M15 16h6" />
+        </svg>
+      </button>
+    </header>
+    <main id="main">
+      <section id="timeline" tabindex="0">
+        <div id="timeline-canvas">
+          <div id="timeline-head">
+            <div id="lanes" class="fold" hidden>
+              <div class="fold-grid"></div>
+              <button class="fold-button" type="button">
+                <span class="still">
+                  <svg viewBox="0 0 24 24">
+                    <path d="m6 15 6-6 6 6" />
+                  </svg>
+                </span>
+              </button>
+              <div id="lane-rows" class="fold-content">
+                <div id="lane-content"></div>
+              </div>
+              <div id="lane-bars"></div>
+              <div id="lane-texts" class="still"></div>
+            </div>
+            <div id="ruler">
+              <div id="loop-range" hidden></div>
+              <div id="ruler-drawing"></div>
+              <div id="range-start" class="range-handle" hidden></div>
+              <div id="range-end" class="range-handle" hidden></div>
+              <div id="range-all" class="range-handle" hidden></div>
+            </div>
+          </div>
+          <div id="piano-roll">
+            <div id="pitch-names" class="still"></div>
+          </div>
+          <div id="percussion" class="fold" hidden>
+            <div class="fold-grid"></div>
+            <button class="fold-button" type="button">
+              <span class="still">
+                <svg viewBox="0 0 24 24">
+                  <path d="m6 9 6 6 6-6" />
+                </svg>
+              </span>
+            </button>
+            <div id="percussion-rows" class="fold-content">
+              <div id="percussion-drawing"></div>
+            </div>
+            <div id="percussion-names" class="fold-names still"></div>
+          </div>
+          <div id="playhead"></div>
+        </div>
+      </section>
       <button
+        id="playhead-left"
+        class="playhead-button icon-button"
         type="button"
-        id="message-show"
-        aria-controls="message-details"
-        aria-expanded="false"
+        hidden
       >
-        Details
+        <svg viewBox="0 0 24 24">
+          <path d="M20 12H4M10 6l-6 6 6 6" />
+        </svg>
       </button>
-      <button type="button" id="general-bank-retry" hidden>
-        Try GeneralUser GS again
+      <button
+        id="playhead-right"
+        class="playhead-button icon-button"
+        type="button"
+        hidden
+      >
+        <svg viewBox="0 0 24 24">
+          <path d="M4 12h16M14 6l6 6-6 6" />
+        </svg>
       </button>
-      <div id="message-details" hidden>
-        <div id="transport-error" hidden><p id="message-detail"></p></div>
-        <p id="work-budget-detail"></p>
+      <div id="notices"></div>
+    </main>
+    <footer>
+      <div class="instrument-row">
+        <div id="instruments" class="instrument-bar"></div>
+        <button id="add-instrument" class="icon-button" type="button">
+          <svg viewBox="0 0 24 24">
+            <path d="M12 5v14M5 12h14" />
+          </svg>
+        </button>
       </div>
-    </aside>
+      <div class="settings-bar">
+        <button id="character" type="button">
+          <svg class="filled" viewBox="0 0 24 24">
+            <circle cx="9.5" cy="17" r="4" />
+            <path d="M11 17V3h7v4h-4.5v10z" />
+          </svg>
+          Character
+        </button>
+        <button id="composition" type="button">
+          <svg class="filled" viewBox="0 0 24 24">
+            <path d="M3 5h11v2H3zM3 9h11v2H3zM3 13h7v2H3z" />
+            <path d="M17 5h5v2.5h-3V17a3 3 0 1 1-2-2.8z" />
+          </svg>
+          Composition
+        </button>
+        <button id="performance" type="button">
+          <svg class="filled" viewBox="0 0 24 24">
+            <path d="M3 10h2v4H3zM7 6h2v12H7zM11 2h2v20h-2z" />
+            <path d="M15 6h2v12h-2zM19 10h2v4h-2z" />
+          </svg>
+          Performance
+        </button>
+      </div>
+    </footer>
+    <template id="remove-sign">
+      <svg viewBox="0 0 24 24">
+        <path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13" />
+      </svg>
+    </template>
+    <input id="composition-file" type="file" hidden />
+    <template id="cross-sign">
+      <svg viewBox="0 0 24 24">
+        <path d="m6 6 12 12M18 6 6 18" />
+      </svg>
+    </template>
+    <template id="more-sign">
+      <svg viewBox="0 0 24 24">
+        <path d="m9 6 6 6-6 6" />
+      </svg>
+    </template>
+    <template id="notice-template">
+      <div class="notice">
+        <button class="notice-text plain" type="button">
+          <svg viewBox="0 0 24 24">
+            <circle cx="12" cy="12" r="9" />
+            <path d="M12 11v6M12 7v.5" />
+          </svg>
+          <span class="cut"></span>
+        </button>
+        <button class="icon-button plain" type="button">
+          <svg viewBox="0 0 24 24">
+            <path d="m6 6 12 12M18 6 6 18" />
+          </svg>
+        </button>
+      </div>
+    </template>
+    <div id="popup-backdrop" hidden></div>
+    <dialog id="popup">
+      <div class="popup-head">
+        <h2 id="popup-title"></h2>
+        <button id="popup-close" class="icon-button plain" type="button">
+          <svg viewBox="0 0 24 24">
+            <path d="m6 6 12 12M18 6 6 18" />
+          </svg>
+        </button>
+      </div>
+      <div id="popup-body"></div>
+      <div id="popup-more">
+        <svg viewBox="0 0 24 24">
+          <path d="m6 9 6 6 6-6" />
+        </svg>
+      </div>
+    </dialog>
+    <dialog id="confirmation">
+      <h2 id="confirmation-title"></h2>
+      <p id="confirmation-text"></p>
+      <div class="confirmation-actions">
+        <button id="confirmation-cancel" type="button" autofocus>Cancel</button>
+        <button id="confirmation-other" type="button"></button>
+        <button id="confirmation-accept" class="primary" type="button"></button>
+      </div>
+    </dialog>
   </body>
 </html>
