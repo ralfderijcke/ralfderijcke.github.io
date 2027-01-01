@@ -5,8 +5,8 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Ensemble</title>
     <link rel="manifest" href="./manifest.webmanifest"  />
-    <script type="module" crossorigin src="./assets/index-45126b55.js"></script>
-    <link rel="stylesheet" crossorigin href="./assets/index-cbd448ca.css">
+    <script type="module" crossorigin src="./assets/index-439a4296.js"></script>
+    <link rel="stylesheet" crossorigin href="./assets/index-df77c2e4.css">
   </head>
   <body>
     <header>
@@ -216,6 +216,19 @@
       <h2>New composition</h2>
       <div id="preview-fields" class="form"></div>
       <div class="row">
+        <button id="preview-previous" class="icon-button" type="button">
+          <svg viewBox="0 0 24 24">
+            <path d="m15 6-6 6 6 6" />
+          </svg>
+        </button>
+        <span id="preview-seed"></span>
+        <button id="preview-next" class="icon-button" type="button">
+          <svg viewBox="0 0 24 24">
+            <path d="m9 6 6 6-6 6" />
+          </svg>
+        </button>
+      </div>
+      <div class="row">
         <button
           id="preview-play"
           class="icon-button primary"
@@ -230,19 +243,6 @@
             <path d="M5 4h5v16H5zM14 4h5v16h-5z" />
           </svg>
         </button>
-        <div class="seed">
-          <button id="preview-previous" class="icon-button plain" type="button">
-            <svg viewBox="0 0 24 24">
-              <path d="m15 6-6 6 6 6" />
-            </svg>
-          </button>
-          <span id="preview-seed" class="cut"></span>
-          <button id="preview-next" class="icon-button plain" type="button">
-            <svg viewBox="0 0 24 24">
-              <path d="m9 6 6 6-6 6" />
-            </svg>
-          </button>
-        </div>
       </div>
       <p id="preview-problem" class="hint"></p>
       <div class="confirmation-actions">
